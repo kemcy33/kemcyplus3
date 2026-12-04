@@ -1,0 +1,16 @@
+/* UH UH / +3 CITY — campaign-specific palette, not the global brand. */
+:root{
+ --bg:#100910;
+ --surface:#21121e;
+ --text:#f7edf5;
+ --muted:#c0aebc;
+ --accent:#f72a98;
+ --on-accent:#100910;
+ --hud:#71d9f3;
+ --green:#51d69a;
+ --line:#624058;
+ --focus:#71d9f3;
+ --display:"Arial Black",Impact,system-ui,sans-serif;
+ --mono:ui-monospace,"Courier New",monospace;
+}
+.campaign-label{border-left:3px solid var(--accent);padding-left:8px}
