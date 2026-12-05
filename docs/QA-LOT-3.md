@@ -23,6 +23,6 @@ Date : 5 décembre 2026 · Direction B choisie parmi les trois explorations (A F
 
 ## Hors périmètre, en attente
 
-- L’image de partage `og-1200x630.jpg` (lot 2) utilise encore l’ancienne typographie. Elle peut être régénérée avec Big Shoulders si tu le valides.
+- Image de partage `og-1200x630.jpg` régénérée en typographie Flyer rage (validé le 5 décembre), avec la signature HUD. Bannière toujours entière, sans recadrage. Empreinte mise à jour dans `docs/visuels-derives.sha256`.
 - V4NESS4 P4R4DIS et GRANOLA restent hors du site (droits des visuels à vérifier).
 - Les polices Archivo et Space Mono ne sont plus chargées. Les fichiers sont conservés tant que leur suppression n’est pas validée.
