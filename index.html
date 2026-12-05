@@ -56,7 +56,17 @@ footer{text-align:center;font-weight:800;margin-top:24px}
 .grid a,.actions a{gap:7px}
 .actions a:first-child .brand-icon{filter:invert(1)}
 @media(max-width:370px){.track-title{gap:6px}.track-cover{width:40px;height:40px}}
-body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,linear-gradient(180deg,#10072c,#380b55 42%,#ff80cd);color:#fff0fa}.feature,.grid a,.tracks a{color:var(--ink)}.banner,.feature,.clip-video,.game-frame{border-color:#ff80cd;box-shadow:4px 4px #e90082}.featured-cover{width:clamp(110px,30vw,190px)}.feature{background:#fff0fa}.actions a:last-child{color:#10072c}.identity h1{text-shadow:3px 3px #10072c}.avatar{transform:none}.clip-link{color:inherit}.banner{image-rendering:pixelated}.actions a{min-height:48px}</style>
+body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,linear-gradient(180deg,#10072c,#380b55 42%,#ff80cd);color:#fff0fa}.feature,.grid a,.tracks a{color:var(--ink)}.banner,.feature,.clip-video,.game-frame{border-color:#ff80cd;box-shadow:4px 4px #e90082}.featured-cover{width:clamp(110px,30vw,190px)}.feature{background:#fff0fa}.actions a:last-child{color:#10072c}.identity h1{text-shadow:3px 3px #10072c}.avatar{transform:none}.clip-link{color:inherit}.banner{image-rendering:pixelated}.actions a{min-height:48px}
+.analytics-panel[hidden]{display:none}
+.analytics-panel{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(100% - 24px,560px);z-index:20;border:2px solid #ff80cd;border-radius:14px;background:#10072c;color:#fff0fa;padding:14px;box-shadow:3px 3px #e90082;font-size:.85rem;line-height:1.45}
+.analytics-panel p+p{margin-top:6px}
+.analytics-choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.analytics-choices button,.analytics-settings{font:inherit;cursor:pointer}
+.analytics-choices button{flex:1;min-height:44px;border:2px solid #ff80cd;border-radius:8px;background:#fff0fa;color:#10072c;font-weight:750;padding:8px}
+.analytics-panel a,.analytics-settings{text-decoration:underline;text-underline-offset:3px}
+.analytics-settings{display:block;margin:12px auto 0;color:inherit;background:none;border:0;padding:4px;font-size:.8rem}
+.analytics-choices button:focus-visible,.analytics-settings:focus-visible{outline:3px solid #ff80cd;outline-offset:3px}
+</style>
 </head>
 <body>
 <main>
@@ -105,6 +115,87 @@ body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,lin
 <a class="clip-link" href="https://s0kush.github.io/kemcy-gyoza/">Ouvrir le jeu dans une page dédiée</a>
 </section>
 <footer>Maison de Bois</footer>
+
+<button type="button" class="analytics-settings" id="analytics-settings">Préférences de confidentialité</button>
 </main>
+<aside class="analytics-panel" id="analytics-panel" aria-labelledby="analytics-heading" hidden>
+<p id="analytics-heading"><strong>Mesure d’audience</strong></p>
+<p>Avec ton accord, KEMCY+3 utilise Google Analytics pour mesurer les visites et les clics vers les plateformes musicales. Aucune publicité personnalisée. Tu peux refuser et continuer à accéder au site, ou modifier ton choix à tout moment.</p>
+<p><a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener noreferrer">Confidentialité Google</a> · choix conservé 6 mois.</p>
+<div class="analytics-choices">
+<button type="button" id="analytics-deny">Refuser</button>
+<button type="button" id="analytics-allow">Accepter</button>
+</div>
+</aside>
+<script>
+(function () {
+  'use strict';
+  const id = 'G-B2SLSJ6YWD';
+  const key = 'kemcy_analytics_consent_v1';
+  const maxAge = 180 * 24 * 60 * 60 * 1000;
+  const panel = document.getElementById('analytics-panel');
+  let started = false;
+  function readChoice() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved && Date.now() - saved.time < maxAge &&
+          (saved.value === 'allow' || saved.value === 'deny')) return saved.value;
+    } catch (_) {}
+    return null;
+  }
+  function saveChoice(value) {
+    try { localStorage.setItem(key, JSON.stringify({value: value, time: Date.now()})); } catch (_) {}
+  }
+  function startAnalytics() {
+    if (started) return;
+    started = true;
+    window['ga-disable-' + id] = false;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('consent', 'default', {analytics_storage:'denied', ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied'});
+    window.gtag('consent', 'update', {analytics_storage:'granted'});
+    window.gtag('js', new Date());
+    window.gtag('config', id, {allow_google_signals:false, allow_ad_personalization_signals:false});
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(tag);
+  }
+  function deleteAnalyticsCookies() {
+    const paths = new Set(['/', location.pathname, location.pathname.replace(/[^/]*$/, '')]);
+    paths.forEach(function (path) {
+      document.cookie.split(';').forEach(function (cookie) {
+        const name = cookie.split('=')[0].trim();
+        if (!/^_ga(?:_|$)/.test(name)) return;
+        document.cookie = name + '=; Max-Age=0; path=' + path + '; SameSite=Lax';
+        document.cookie = name + '=; Max-Age=0; path=' + path + '; domain=' + location.hostname + '; SameSite=Lax';
+      });
+    });
+  }
+  document.getElementById('analytics-allow').addEventListener('click', function () {
+    saveChoice('allow');
+    panel.hidden = true;
+    startAnalytics();
+  });
+  document.getElementById('analytics-deny').addEventListener('click', function () {
+    saveChoice('deny');
+    panel.hidden = true;
+    window['ga-disable-' + id] = true;
+    deleteAnalyticsCookies();
+    if (started) location.reload();
+  });
+  document.getElementById('analytics-settings').addEventListener('click', function () {
+    panel.hidden = false;
+    document.getElementById('analytics-deny').focus();
+  });
+  const choice = readChoice();
+  if (choice === 'allow') startAnalytics();
+  else {
+    window['ga-disable-' + id] = true;
+    deleteAnalyticsCookies();
+    if (choice !== 'deny') panel.hidden = false;
+  }
+})();
+</script>
 </body>
 </html>
