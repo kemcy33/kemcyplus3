@@ -71,3 +71,18 @@ Sur mobile, le poids restant vient surtout de `city-banner.webp` (197 Ko, affich
 
 - Les aperçus de partage réels (débogueur Facebook, aperçu WhatsApp ou X) ne pourront être testés qu’une fois la page en ligne.
 - Spotify liste aussi deux sorties absentes du site, « Electron » (2026) et « Xan, nie » (2025). Elles n’ont pas été ajoutées sans ta décision.
+
+## Complément lot 2 (validation du 5 décembre, 16 h 38)
+
+| Changement | Détail |
+|---|---|
+| Copies réduites | `city-banner-900.webp` (74 Ko), `city-banner-1200.webp` (108 Ko), `banniere-800.webp` (92 Ko), `banniere-1200.webp` (157 Ko), servies via `srcset`. Originaux intacts (8/8 OK). |
+| Electron | Ajouté à la discographie : single de KEMCY +3 (même identifiant artiste Spotify `009ev21x0Q0HioE1gIUvhT`), sorti le 27.02.2026, © MAISON DE BOIS, titre `4hR3j86Qbseadxd3NoWvKn`. Cover servie par Spotify (i.scdn.co), comme les covers Amazon en attendant les originaux. |
+| Xan, nie | Appartient bien au catalogue : single de KEMCY +3 (même identifiant artiste), sorti le 25.09.2025, © MAISON DE BOIS, titre `3gMsVxZtsSMZbXdsBcr26u`. Placé dans une nouvelle liste « Archives · 2025 », sous la discographie, avec l’emplacement Analytics `archives`. |
+| Répétitions de la cover | Le bandeau du visualizer n’affiche plus la cover (c’était sa 3e apparition). Il reste un bouton lecture, le titre et la mention YouTube. |
+| Jeu GYOZA | Sur ordinateur, l’illustration passe de 7/12 à 5/12 de la largeur : le bonus ne domine plus la fin de page. |
+| Titres | Casse officielle dans les données (« Electron », « Xan, nie »), affichage en capitales par CSS, comme les autres titres. |
+
+Catalogue Spotify complet relevé (même identifiant artiste) : UH UH, GYOZA, SORRY, CROSS, GAME OVER, Electron (2026) ; V4NESS4 P4R4DIS (29.10.2025), GRANOLA (09.10.2025), Xan, nie (2025). **V4NESS4 P4R4DIS et GRANOLA ne sont pas ajoutés** : en attente de ta décision.
+
+Tests rejoués : aucun débordement (360 à 1440 px), boutons d’écoute jamais masqués (8 tailles d’écran), Analytics inchangé (événement `archives` vérifié), Lighthouse mobile 92 / 100 / 96 / 100, LCP 3,3 s, CLS 0, poids 438 Ko (contre 733 Ko au lot 1).

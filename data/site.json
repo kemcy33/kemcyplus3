@@ -1,21 +1,21 @@
 {
   "_lisezmoi": "Seul fichier à modifier pour changer de single. Après modification : node tools/build.mjs. Voir docs/CHANGER-DE-SINGLE.md.",
-
   "site": {
     "url": "https://kemcy33.github.io/kemcyplus3/",
     "lang": "fr"
   },
-
   "identity": {
     "name": "KEMCY",
     "suffix": "+3",
     "tagline": "Cybertrap · Rage · Digicore",
-    "avatar": { "src": "city-profile.webp", "width": 512, "height": 512 },
+    "avatar": {
+      "src": "city-profile.webp",
+      "width": 512,
+      "height": 512
+    },
     "footer": "Maison de Bois"
   },
-
   "activeRelease": "uh_uh",
-
   "releases": [
     {
       "slug": "uh_uh",
@@ -24,68 +24,235 @@
       "kind": "Single",
       "date": "2026-12-02",
       "subtitle": "+3 CITY — disponible partout.",
-      "cover": { "src": "city-cover.webp", "width": 1000, "height": 1000, "variants": [ { "src": "city-cover-500.webp", "width": 500 }, { "src": "city-cover-750.webp", "width": 750 } ], "alt": "Cover de UH UH : KEMCY+3 en sweat rose dans +3 City, interface de jeu et téléphone Nokia." },
-      "banner": { "src": "city-banner.webp", "width": 1800, "height": 600, "alt": "+3 CITY : KEMCY+3 marche sur Ocean Beach, de nuit, à côté d’une voiture immatriculée KEMCY." },
-      "share": { "src": "releases/uh-uh/og-1200x630.jpg", "type": "image/jpeg", "width": 1200, "height": 630, "alt": "KEMCY+3 — UH UH, nouveau single. Bannière +3 CITY." },
+      "cover": {
+        "src": "city-cover.webp",
+        "width": 1000,
+        "height": 1000,
+        "variants": [
+          {
+            "src": "city-cover-500.webp",
+            "width": 500
+          },
+          {
+            "src": "city-cover-750.webp",
+            "width": 750
+          }
+        ],
+        "alt": "Cover de UH UH : KEMCY+3 en sweat rose dans +3 City, interface de jeu et téléphone Nokia."
+      },
+      "banner": {
+        "src": "city-banner.webp",
+        "width": 1800,
+        "height": 600,
+        "variants": [
+          {
+            "src": "city-banner-900.webp",
+            "width": 900
+          },
+          {
+            "src": "city-banner-1200.webp",
+            "width": 1200
+          }
+        ],
+        "alt": "+3 CITY : KEMCY+3 marche sur Ocean Beach, de nuit, à côté d’une voiture immatriculée KEMCY."
+      },
+      "share": {
+        "src": "releases/uh-uh/og-1200x630.jpg",
+        "type": "image/jpeg",
+        "width": 1200,
+        "height": 630,
+        "alt": "KEMCY+3 — UH UH, nouveau single. Bannière +3 CITY."
+      },
       "theme": "releases/uh-uh/theme.css",
       "themeColor": "#0d070c",
       "listen": [
-        { "platform": "spotify", "url": "https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr", "primary": true },
-        { "platform": "soundcloud", "url": "https://on.soundcloud.com/TeVHnvZrWE6ciwa9h6" },
-        { "platform": "youtube", "url": "https://youtu.be/K_aob8HiO48" }
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr",
+          "primary": true
+        },
+        {
+          "platform": "soundcloud",
+          "url": "https://on.soundcloud.com/TeVHnvZrWE6ciwa9h6"
+        },
+        {
+          "platform": "youtube",
+          "url": "https://youtu.be/K_aob8HiO48"
+        }
       ],
-      "visualizer": { "youtubeId": "K_aob8HiO48", "url": "https://youtu.be/K_aob8HiO48" }
+      "visualizer": {
+        "youtubeId": "K_aob8HiO48",
+        "url": "https://youtu.be/K_aob8HiO48"
+      }
     },
     {
       "slug": "sorry",
       "title": "SORRY",
       "kind": "Single",
       "date": "2026-07-09",
-      "cover": { "src": "https://m.media-amazon.com/images/I/61Sb5cGzBlL._SX354_SY354_BL0_QL100_.jpg", "remote": true },
-      "listen": [ { "platform": "spotify", "url": "https://open.spotify.com/track/5ZiFcIAfFBeDWKRz8TFtNV", "primary": true } ]
+      "cover": {
+        "src": "https://m.media-amazon.com/images/I/61Sb5cGzBlL._SX354_SY354_BL0_QL100_.jpg",
+        "remote": true
+      },
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/5ZiFcIAfFBeDWKRz8TFtNV",
+          "primary": true
+        }
+      ]
     },
     {
       "slug": "cross",
       "title": "CROSS",
       "kind": "Single",
       "date": "2026-04-02",
-      "cover": { "src": "https://m.media-amazon.com/images/I/51bmnMrlL7L._SX354_SY354_BL0_QL100_.jpg", "remote": true },
-      "listen": [ { "platform": "spotify", "url": "https://open.spotify.com/track/58RuuWFvskgXcE5Qy1d7KG", "primary": true } ]
+      "cover": {
+        "src": "https://m.media-amazon.com/images/I/51bmnMrlL7L._SX354_SY354_BL0_QL100_.jpg",
+        "remote": true
+      },
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/58RuuWFvskgXcE5Qy1d7KG",
+          "primary": true
+        }
+      ]
     },
     {
       "slug": "game_over",
       "title": "GAME OVER",
       "kind": "Single",
       "date": "2026-03-12",
-      "cover": { "src": "https://m.media-amazon.com/images/I/51u3yP-0JML._SX354_SY354_BL0_QL100_.jpg", "remote": true },
-      "listen": [ { "platform": "spotify", "url": "https://open.spotify.com/track/0wfqhbKEPIgH69kX3DEGXn", "primary": true } ]
+      "cover": {
+        "src": "https://m.media-amazon.com/images/I/51u3yP-0JML._SX354_SY354_BL0_QL100_.jpg",
+        "remote": true
+      },
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/0wfqhbKEPIgH69kX3DEGXn",
+          "primary": true
+        }
+      ]
     },
     {
       "slug": "gyoza",
       "title": "GYOZA",
       "kind": "Single",
       "date": "2026-11-18",
-      "cover": { "src": "https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg", "remote": true },
+      "cover": {
+        "src": "https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg",
+        "remote": true
+      },
       "listen": [
-        { "platform": "spotify", "url": "https://open.spotify.com/track/4haxwyMg7mBeBRs7gbfoDr", "primary": true },
-        { "platform": "soundcloud", "url": "https://soundcloud.com/kemcy3/gyoza" }
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/4haxwyMg7mBeBRs7gbfoDr",
+          "primary": true
+        },
+        {
+          "platform": "soundcloud",
+          "url": "https://soundcloud.com/kemcy3/gyoza"
+        }
+      ]
+    },
+    {
+      "slug": "electron",
+      "title": "Electron",
+      "kind": "Single",
+      "date": "2026-02-27",
+      "cover": {
+        "src": "https://i.scdn.co/image/ab67616d0000b273c23a94a21154f733c725cd95",
+        "remote": true
+      },
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/4hR3j86Qbseadxd3NoWvKn",
+          "primary": true
+        }
+      ]
+    },
+    {
+      "slug": "xan_nie",
+      "title": "Xan, nie",
+      "kind": "Single",
+      "date": "2025-09-25",
+      "archive": true,
+      "cover": {
+        "src": "https://i.scdn.co/image/ab67616d0000b27388724f74dd451edba4f95aca",
+        "remote": true
+      },
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/3gMsVxZtsSMZbXdsBcr26u",
+          "primary": true
+        }
       ]
     }
   ],
-
   "socials": [
-    { "platform": "instagram", "label": "Instagram", "handle": "@_kemcy", "url": "https://www.instagram.com/_kemcy/", "kind": "social", "header": true },
-    { "platform": "tiktok", "label": "TikTok", "handle": "@__kemcy", "url": "https://www.tiktok.com/@__kemcy", "kind": "social", "header": true },
-    { "platform": "youtube", "label": "YouTube", "handle": "@_KEMCY", "url": "https://www.youtube.com/@_KEMCY", "kind": "music", "header": true },
-    { "platform": "spotify", "label": "Spotify", "handle": "Artiste", "url": "https://open.spotify.com/artist/009ev21x0Q0HioE1gIUvhT", "kind": "music" },
-    { "platform": "soundcloud", "label": "SoundCloud", "handle": "kemcy3", "url": "https://soundcloud.com/kemcy3", "kind": "music" }
+    {
+      "platform": "instagram",
+      "label": "Instagram",
+      "handle": "@_kemcy",
+      "url": "https://www.instagram.com/_kemcy/",
+      "kind": "social",
+      "header": true
+    },
+    {
+      "platform": "tiktok",
+      "label": "TikTok",
+      "handle": "@__kemcy",
+      "url": "https://www.tiktok.com/@__kemcy",
+      "kind": "social",
+      "header": true
+    },
+    {
+      "platform": "youtube",
+      "label": "YouTube",
+      "handle": "@_KEMCY",
+      "url": "https://www.youtube.com/@_KEMCY",
+      "kind": "music",
+      "header": true
+    },
+    {
+      "platform": "spotify",
+      "label": "Spotify",
+      "handle": "Artiste",
+      "url": "https://open.spotify.com/artist/009ev21x0Q0HioE1gIUvhT",
+      "kind": "music"
+    },
+    {
+      "platform": "soundcloud",
+      "label": "SoundCloud",
+      "handle": "kemcy3",
+      "url": "https://soundcloud.com/kemcy3",
+      "kind": "music"
+    }
   ],
-
   "bonus": {
     "label": "Bonus stage",
     "title": "GYOZA,\nle jeu",
     "text": "Un jeu de plateforme dans l’univers KEMCY+3. Classement, score et son GYOZA en fond. À jouer en mode paysage.",
-    "image": { "src": "banniere.webp", "width": 1600, "height": 900, "alt": "Illustration GYOZA : KEMCY+3 avec des baguettes et un gyoza géant." },
+    "image": {
+      "src": "banniere.webp",
+      "width": 1600,
+      "height": 900,
+      "variants": [
+        {
+          "src": "banniere-800.webp",
+          "width": 800
+        },
+        {
+          "src": "banniere-1200.webp",
+          "width": 1200
+        }
+      ],
+      "alt": "Illustration GYOZA : KEMCY+3 avec des baguettes et un gyoza géant."
+    },
     "url": "https://s0kush.github.io/kemcy-gyoza/",
     "release": "gyoza",
     "cta": "Lancer le jeu"

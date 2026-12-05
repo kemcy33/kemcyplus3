@@ -46,6 +46,8 @@ const srcset = (img, base) => img.variants?.length
   ? ` srcset="${[...img.variants, { src: img.src, width: img.width }].map((v) => `${base}${esc(v.src)} ${v.width}w`).join(', ')}"`
   : '';
 const smallest = (img, base) => (img.variants?.length ? base + img.variants[0].src : src(img, base));
+const BANNER_SIZES = '(min-width: 1280px) 1200px, (min-width: 768px) calc(100vw - 80px), 100vw';
+const BONUS_SIZES = '(min-width: 1280px) 480px, (min-width: 768px) calc(42vw - 53px), calc(100vw - 40px)';
 const HERO_SIZES = '(min-width: 1280px) 576px, (min-width: 768px) calc(50vw - 64px), calc(100vw - 40px)';
 
 const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -60,7 +62,10 @@ function page(release, base) {
   const url = isActive ? site.site.url : `${site.site.url}releases/${release.folder}/`;
   const [primary, ...others] = release.listen;
   const disco = site.releases
-    .filter((r) => r.slug !== release.slug)
+    .filter((r) => r.slug !== release.slug && !r.archive)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const archives = site.releases
+    .filter((r) => r.slug !== release.slug && r.archive)
     .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   const title = `${id.name}${id.suffix} — ${release.title}`;
   const description = `Écoute ${release.title}, ${release.kind.toLowerCase()} de ${id.name}${id.suffix}. Spotify, SoundCloud, YouTube, discographie et réseaux.`;
@@ -102,7 +107,7 @@ function page(release, base) {
 ${sprite}
 
 <header>
-  <div class="banner"><img src="${base}${esc(release.banner.src)}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}"></div>
+  <div class="banner"><img src="${base}${esc(release.banner.src)}"${srcset(release.banner, base)} sizes="${BANNER_SIZES}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}"></div>
   <div class="wrap identity">
     <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
     <div>
@@ -134,12 +139,11 @@ ${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.pla
   </section>
 ${release.visualizer ? `
   <section class="wrap section" aria-labelledby="visualizer">
-    <div class="section-head"><h2 id="visualizer">Visualizer officiel</h2></div>
+    <div class="section-head"><h2 id="visualizer">Visualizer</h2></div>
     <div class="video">
       <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="Visualizer de ${esc(release.title)} sur YouTube">
-        <img src="${smallest(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
-        <span><strong>${esc(release.title)}</strong><span class="label">Vidéo · YouTube</span></span>
         <span class="play">${icon('play')}<span class="sr-only">Lire le visualizer de ${esc(release.title)}</span></span>
+        <span><strong>${esc(release.title)}</strong><span class="label">Visualizer officiel · YouTube</span></span>
       </button>
     </div>
     <div class="video-note">
@@ -150,7 +154,7 @@ ${release.visualizer ? `
 ` : ''}
   <section class="wrap section" aria-labelledby="discographie">
     <div class="section-head"><h2 id="discographie">Discographie</h2><span class="label">${String(disco.length).padStart(2, '0')} titres</span></div>
-    <ul class="disco">
+    <ul class="disco" style="--cols:${Math.min(disco.length, 5)}">
 ${disco.map((r) => {
   const l = r.listen.find((x) => x.primary) || r.listen[0];
   const meta = [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · ');
@@ -161,7 +165,19 @@ ${disco.map((r) => {
       </a></li>`;
 }).join('\n')}
     </ul>
-  </section>
+${archives.length ? `    <div class="archives">
+      <h3 class="label" id="archives">Archives · ${[...new Set(archives.map((r) => year(r.date)).filter(Boolean))].join(' – ')}</h3>
+      <ul aria-labelledby="archives">
+${archives.map((r) => {
+  const l = r.listen.find((x) => x.primary) || r.listen[0];
+  return `        <li><a href="${esc(l.url)}" ${track(l.platform, r.slug, 'archives', 'music')}>
+          <img src="${src(r.cover, base)}" alt="" width="40" height="40" loading="lazy" decoding="async"${r.cover.remote ? ' referrerpolicy="no-referrer" onerror="this.style.opacity=0"' : ''}>
+          <strong>${esc(r.title)}</strong><span class="label">${r.date ? frDate(r.date) : ''}</span>${icon(l.platform)}
+        </a></li>`;
+}).join('\n')}
+      </ul>
+    </div>
+` : ''}  </section>
 
   <section class="wrap section" aria-labelledby="reseaux">
     <div class="section-head"><h2 id="reseaux">Réseaux</h2></div>
@@ -171,7 +187,7 @@ ${site.socials.map((s) => `      <li><a href="${esc(s.url)}" ${track(s.platform,
   </section>
 ${b ? `
   <section class="wrap section bonus" aria-labelledby="bonus">
-    <img src="${base}${esc(b.image.src)}" width="${b.image.width}" height="${b.image.height}" alt="${esc(b.image.alt)}" loading="lazy" decoding="async">
+    <img src="${base}${esc(b.image.src)}"${srcset(b.image, base)} sizes="${BONUS_SIZES}" width="${b.image.width}" height="${b.image.height}" alt="${esc(b.image.alt)}" loading="lazy" decoding="async">
     <div>
       <p class="label">${esc(b.label)}</p>
       <h3 id="bonus">${esc(b.title).replace('\n', '<br>')}</h3>
