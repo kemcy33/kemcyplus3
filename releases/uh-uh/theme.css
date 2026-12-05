@@ -1,0 +1,29 @@
+/* ==========================================================
+   THÈME DE SORTIE — UH UH / +3 CITY
+   Seul fichier de style à remplacer à chaque nouvelle sortie.
+   Couleurs relevées directement sur city-cover.webp.
+   ========================================================== */
+:root {
+  /* Fond : nuit violette du ciel de la cover */
+  --c-bg: #0d070c;
+  --c-surface: #1a0e17;
+  --c-surface-hover: #26141f;
+  --c-line: rgb(253 242 249 / 0.1);
+
+  /* Texte : blanc rosé du logo "uhuh" */
+  --c-text: #fdf2f9;
+  --c-muted: #b39cad;
+
+  /* Accent : rose dominant de la cover (#ee419d) */
+  --c-accent: #ee419d;
+  --c-accent-hover: #f25aab;
+  --c-on-accent: #0d070c;
+
+  /* Détails HUD (horloge, argent, cœur) — usage ponctuel uniquement */
+  --c-hud-time: #6fb9e3;
+  --c-hud-cash: #07c480;
+  --c-hud-life: #fb96e1;
+  --c-hud-star: #3d8fc4;
+
+  --c-focus: #6fb9e3;
+}
