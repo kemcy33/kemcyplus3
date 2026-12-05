@@ -1,0 +1,212 @@
+#!/usr/bin/env node
+// Génère index.html (sortie active) et releases/<dossier>/index.html (archives)
+// à partir de data/site.json. Aucune dépendance : `node tools/build.mjs`.
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { brandPaths } from './icons.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const site = JSON.parse(readFileSync(join(root, 'data/site.json'), 'utf8'));
+
+const PLATFORM_NAMES = { spotify: 'Spotify', soundcloud: 'SoundCloud', youtube: 'YouTube', instagram: 'Instagram', tiktok: 'TikTok' };
+
+// ---------- Vérifications : on refuse de générer une page incohérente ----------
+const errors = [];
+const warnings = [];
+const slugs = new Set();
+for (const r of site.releases) {
+  if (slugs.has(r.slug)) errors.push(`slug en double : ${r.slug}`);
+  slugs.add(r.slug);
+  if (!r.listen?.length) errors.push(`${r.slug} : aucun lien d'écoute`);
+  if (!r.date) warnings.push(`${r.slug} : date de sortie inconnue (affichée sans date)`);
+  for (const img of [r.cover, r.banner].filter(Boolean)) {
+    if (!img.remote && !existsSync(join(root, img.src))) errors.push(`${r.slug} : image introuvable ${img.src}`);
+    if (img.remote) warnings.push(`${r.slug} : cover hébergée à l'extérieur (${new URL(img.src).hostname})`);
+  }
+  if (r.theme && !existsSync(join(root, r.theme))) errors.push(`${r.slug} : thème introuvable ${r.theme}`);
+}
+const active = site.releases.find((r) => r.slug === site.activeRelease);
+if (!active) errors.push(`activeRelease "${site.activeRelease}" absent de releases`);
+else for (const k of ['folder', 'banner', 'theme', 'cover']) if (!active[k]) errors.push(`sortie active : champ "${k}" manquant`);
+if (errors.length) { console.error('Erreurs :\n- ' + errors.join('\n- ')); process.exit(1); }
+
+// ---------- Outils ----------
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (name, cls = 'icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const go = icon('arrow', 'icon go');
+const track = (platform, release, placement, kind) =>
+  `data-platform="${esc(platform)}" data-release="${esc(release)}" data-placement="${esc(placement)}" data-kind="${esc(kind)}"`;
+const frDate = (iso) => iso.split('-').reverse().join('.');
+const year = (iso) => (iso ? iso.slice(0, 4) : null);
+const src = (img, base) => (img.remote ? img.src : base + img.src);
+
+const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+${Object.entries(brandPaths).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('\n')}
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+</svg>`;
+
+function page(release, base) {
+  const id = site.identity;
+  const isActive = release.slug === site.activeRelease;
+  const url = isActive ? site.site.url : `${site.site.url}releases/${release.folder}/`;
+  const [primary, ...others] = release.listen;
+  const disco = site.releases
+    .filter((r) => r.slug !== release.slug)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const title = `${id.name}${id.suffix} — ${release.title}`;
+  const description = `Écoute ${release.title}, ${release.kind.toLowerCase()} de ${id.name}${id.suffix}. Spotify, SoundCloud, YouTube, discographie et réseaux.`;
+  const b = site.bonus;
+
+  return `<!doctype html>
+<!-- Fichier généré par tools/build.mjs à partir de data/site.json : ne pas modifier à la main. -->
+<html lang="${esc(site.site.lang)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="${esc(release.themeColor || '#000000')}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(id.name + id.suffix)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${esc(site.site.url + release.banner.src)}">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="${release.banner.width}">
+<meta property="og:image:height" content="${release.banner.height}">
+<meta property="og:image:alt" content="${esc(release.banner.alt)}">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${esc(site.site.url + release.banner.src)}">
+<link rel="icon" href="${base}${esc(id.avatar.src)}" type="image/webp">
+<link rel="preload" href="${base}assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${base}styles/base.css">
+<link rel="stylesheet" href="${base}${esc(release.theme)}">
+</head>
+<body data-release="${esc(release.slug)}">
+${sprite}
+
+<header>
+  <div class="banner"><img src="${base}${esc(release.banner.src)}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}" fetchpriority="high"></div>
+  <div class="wrap identity">
+    <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
+    <div>
+      <h1>${esc(id.name)}<span>${esc(id.suffix)}</span></h1>
+      <p class="label">${esc(id.tagline)}</p>
+    </div>
+    <nav class="identity-social" aria-label="Réseaux principaux">
+${site.socials.filter((s) => s.header).map((s) => `      <a href="${esc(s.url)}" ${track(s.platform, 'artist', 'header', s.kind)} aria-label="${esc(s.label)}">${icon(s.platform)}</a>`).join('\n')}
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="wrap release" aria-labelledby="release-title">
+    <figure class="release-cover">
+      <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
+    </figure>
+    <div class="release-body">
+      <p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>
+      <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
+      ${release.subtitle ? `<p class="release-sub">${esc(release.subtitle)}</p>` : ''}
+      <div class="listen" id="ecouter">
+        <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'featured', 'music')}>${icon(primary.platform)}Écouter sur ${PLATFORM_NAMES[primary.platform]}${go}</a>
+${others.length ? `        <div class="listen-alt">
+${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.platform, release.slug, 'featured', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[l.platform]}">${icon(l.platform)}${PLATFORM_NAMES[l.platform]}</a>`).join('\n')}
+        </div>` : ''}
+      </div>
+    </div>
+  </section>
+${release.visualizer ? `
+  <section class="wrap section" aria-labelledby="visualizer">
+    <div class="section-head"><h2 id="visualizer">Visualizer officiel</h2></div>
+    <div class="video">
+      <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="Visualizer de ${esc(release.title)} sur YouTube">
+        <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
+        <span><strong>${esc(release.title)}</strong><span class="label">Vidéo · YouTube</span></span>
+        <span class="play">${icon('play')}<span class="sr-only">Lire le visualizer de ${esc(release.title)}</span></span>
+      </button>
+    </div>
+    <div class="video-note">
+      <p>La lecture charge le lecteur YouTube.</p>
+      <a class="text-link" href="${esc(release.visualizer.url)}" ${track('youtube', release.slug, 'visualizer', 'music')}>Ouvrir sur YouTube${icon('arrow')}</a>
+    </div>
+  </section>
+` : ''}
+  <section class="wrap section" aria-labelledby="discographie">
+    <div class="section-head"><h2 id="discographie">Discographie</h2><span class="label">${String(disco.length).padStart(2, '0')} titres</span></div>
+    <ul class="disco">
+${disco.map((r) => {
+  const l = r.listen.find((x) => x.primary) || r.listen[0];
+  const meta = [r.kind, year(r.date)].filter(Boolean).join(' · ');
+  return `      <li><a href="${esc(l.url)}" ${track(l.platform, r.slug, 'discography', 'music')}>
+        <img src="${src(r.cover, base)}" alt="" width="56" height="56" loading="lazy" decoding="async"${r.cover.remote ? ' referrerpolicy="no-referrer" onerror="this.style.opacity=0"' : ''}>
+        <span><strong>${esc(r.title)}</strong><span class="label">${esc(meta)}</span></span>
+        <span class="where">${icon(l.platform)}${PLATFORM_NAMES[l.platform]}</span>
+      </a></li>`;
+}).join('\n')}
+    </ul>
+  </section>
+
+  <section class="wrap section" aria-labelledby="reseaux">
+    <div class="section-head"><h2 id="reseaux">Réseaux</h2></div>
+    <ul class="social">
+${site.socials.map((s) => `      <li><a href="${esc(s.url)}" ${track(s.platform, 'artist', 'profiles', s.kind)}>${icon(s.platform)}<span>${esc(s.label)}<small>${esc(s.handle)}</small></span></a></li>`).join('\n')}
+    </ul>
+  </section>
+${b ? `
+  <section class="wrap section bonus" aria-labelledby="bonus">
+    <img src="${base}${esc(b.image.src)}" width="${b.image.width}" height="${b.image.height}" alt="${esc(b.image.alt)}" loading="lazy" decoding="async">
+    <div>
+      <p class="label">${esc(b.label)}</p>
+      <h3 id="bonus">${esc(b.title).replace('\n', '<br>')}</h3>
+      <p>${esc(b.text)}</p>
+      <a class="btn" href="${esc(b.url)}" ${track('game', b.release, 'game', 'game')}>${esc(b.cta)}${go}</a>
+    </div>
+  </section>
+` : ''}</main>
+
+<footer class="wrap footer">
+  <p><strong>${esc(id.name + id.suffix)}</strong> × ${esc(id.footer)}</p>
+  <button type="button" id="analytics-settings">Préférences de confidentialité</button>
+</footer>
+
+<div class="dock" id="dock" inert>
+  <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
+  <p>${esc(release.title)}<span class="label">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span></p>
+  <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'dock', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[primary.platform]}">${icon(primary.platform)}Écouter</a>
+</div>
+
+<aside class="analytics-panel" id="analytics-panel" aria-labelledby="analytics-heading" hidden>
+  <p id="analytics-heading"><strong>Mesure d’audience</strong></p>
+  <p>Avec ton accord, KEMCY+3 utilise Google Analytics pour mesurer les visites et les clics vers les plateformes musicales. Aucune publicité personnalisée. Tu peux refuser et continuer à accéder au site, ou modifier ton choix à tout moment.</p>
+  <p><a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener noreferrer">Confidentialité Google</a> · choix conservé 6 mois.</p>
+  <div class="analytics-choices">
+    <button type="button" id="analytics-deny">Refuser</button>
+    <button type="button" id="analytics-allow">Accepter</button>
+  </div>
+</aside>
+
+<script src="${base}scripts/consent.js"></script>
+<script src="${base}scripts/ui.js"></script>
+</body>
+</html>
+`;
+}
+
+// ---------- Écriture ----------
+writeFileSync(join(root, 'index.html'), page(active, ''));
+console.log(`index.html → ${active.title} (sortie active)`);
+for (const r of site.releases.filter((x) => x.folder && x.theme && x.banner)) {
+  const dir = join(root, 'releases', r.folder);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), page(r, '../../'));
+  console.log(`releases/${r.folder}/index.html → ${r.title} (page permanente)`);
+}
+if (warnings.length) console.log('Avertissements :\n- ' + warnings.join('\n- '));
