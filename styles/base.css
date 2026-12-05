@@ -3,23 +3,16 @@
    Mise en page, typographie, composants. Ne dépend d'aucune
    couleur en dur : tout passe par les variables du thème.
    ========================================================== */
-@font-face {
-  font-family: "Archivo";
-  src: url("../assets/fonts/archivo.woff2") format("woff2-variations");
-  font-weight: 400 900;
-  font-stretch: 100% 125%; /* police réduite aux graisses et largeurs utilisées */
-  font-display: swap;
-}
-@font-face {
-  font-family: "Space Mono";
-  src: url("../assets/fonts/space-mono-700.woff2") format("woff2");
-  font-weight: 700;
-  font-display: swap;
-}
+/* Typographie « Flyer rage » (lot 3) : Big Shoulders Display pour les titres
+   et repères, Barlow pour le texte. Licences OFL dans assets/fonts/. */
+@font-face { font-family: "Big Shoulders Display"; src: url("../assets/fonts/big-shoulders-display-latin-900-normal.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Big Shoulders Display"; src: url("../assets/fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../assets/fonts/barlow-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Barlow"; src: url("../assets/fonts/barlow-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
 
 :root {
-  --f-sans: "Archivo", system-ui, sans-serif;
-  --f-mono: "Space Mono", ui-monospace, monospace;
+  --f-sans: "Barlow", system-ui, sans-serif;
+  --f-display: "Big Shoulders Display", Impact, "Arial Narrow", sans-serif;
 
   /* Échelle d'espacement (base 4px) */
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
@@ -42,7 +35,6 @@ body {
   background: var(--c-bg);
   color: var(--c-text);
   font: 400 16px/1.5 var(--f-sans);
-  font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -59,27 +51,20 @@ button { font: inherit; color: inherit; }
 
 /* Étiquette HUD : seul élément typographique « jeu vidéo » */
 .label {
-  font: 700 11px/1 var(--f-mono);
+  font: 700 13px/1.1 var(--f-display);
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--c-muted);
 }
 
-/* ---------- En-tête : bannière + identité ---------- */
-.banner img { width: 100%; aspect-ratio: 3 / 1; background: var(--c-surface); }
-/* Pleine largeur sur mobile, alignée sur la grille au-delà */
-@media (min-width: 768px) {
-  .banner { width: min(100% - 2 * var(--gutter), var(--max)); margin: var(--s5) auto 0; }
-  .banner img { border-radius: var(--r-md); }
-}
-
+/* ---------- En-tête : identité ---------- */
 .identity {
   display: flex; align-items: center; gap: var(--s3);
   padding-block: var(--s4) 0;
 }
 .avatar { width: 52px; height: 52px; border-radius: 50%; }
 .identity h1 {
-  font-weight: 900; font-stretch: 125%;
+  font-weight: 900;
   font-size: 26px; line-height: 1; letter-spacing: -.01em;
 }
 .identity h1 span { color: var(--c-accent); }
@@ -106,7 +91,7 @@ button { font: inherit; color: inherit; }
 .release-meta time { color: var(--c-hud-time); }
 .release-title {
   margin-top: var(--s3);
-  font-weight: 900; font-stretch: 125%;
+  font-weight: 900;
   font-size: clamp(64px, 19vw, 152px);
   line-height: .86; letter-spacing: -.035em;
 }
@@ -141,7 +126,7 @@ button { font: inherit; color: inherit; }
 /* ---------- Sections ---------- */
 .section { padding-block: var(--s7); border-top: 1px solid var(--c-line); }
 .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s5); }
-.section-head h2 { font-weight: 800; font-stretch: 112%; font-size: 22px; line-height: 1.1; letter-spacing: -.01em; }
+.section-head h2 { font-weight: 800; font-size: 22px; line-height: 1.1; letter-spacing: -.01em; }
 .section-head .label { flex: none; }
 .text-link {
   display: inline-flex; align-items: center; gap: 6px; min-height: 44px;
@@ -165,7 +150,7 @@ button { font: inherit; color: inherit; }
   transition: background-color .15s var(--ease);
 }
 .video-facade:hover { background: var(--c-surface-hover); }
-.video-facade strong { display: block; font-weight: 900; font-stretch: 125%; font-size: 22px; line-height: 1; letter-spacing: -.01em; }
+.video-facade strong { display: block; font-weight: 900; font-size: 22px; line-height: 1; letter-spacing: -.01em; }
 .video-facade .label { display: block; margin-top: var(--s2); }
 .video-facade .play {
   display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
@@ -191,7 +176,7 @@ button { font: inherit; color: inherit; }
 }
 .disco li:first-child a { padding-top: 0; }
 .disco img { width: 56px; height: 56px; border-radius: var(--r-sm); background: var(--c-surface); object-fit: cover; }
-.disco strong { display: block; font-weight: 800; font-stretch: 110%; font-size: 17px; line-height: 1.2; }
+.disco strong { display: block; font-weight: 800; font-size: 17px; line-height: 1.2; }
 .disco .label { display: block; margin-top: 6px; }
 .disco .where { display: flex; align-items: center; gap: 6px; color: var(--c-muted); font-size: 13px; font-weight: 600; transition: color .15s; }
 .disco .where .icon { width: 16px; height: 16px; }
@@ -213,13 +198,13 @@ button { font: inherit; color: inherit; }
 .social .icon { color: var(--c-muted); transition: color .15s; }
 .social a:hover .icon { color: var(--c-accent); }
 .social span { font-weight: 600; font-size: 15px; line-height: 1.25; }
-.social small { display: block; color: var(--c-muted); font: 700 11px/1.4 var(--f-mono); letter-spacing: .04em; }
+.social small { display: block; color: var(--c-muted); font: 700 12px/1.4 var(--f-display); letter-spacing: .04em; }
 @media (min-width: 768px) { .social { grid-template-columns: repeat(5, 1fr); } }
 
 /* ---------- Bonus GYOZA ---------- */
 .bonus { display: grid; gap: var(--s5); }
 .bonus img { width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-md); }
-.bonus h3 { font-weight: 900; font-stretch: 125%; font-size: 40px; line-height: .95; letter-spacing: -.02em; margin-top: var(--s3); }
+.bonus h3 { font-weight: 900; font-size: 40px; line-height: .95; letter-spacing: -.02em; margin-top: var(--s3); }
 .bonus p { color: var(--c-muted); margin-top: var(--s3); max-width: 38ch; }
 .bonus .btn { margin-top: var(--s5); }
 @media (min-width: 768px) {
@@ -253,7 +238,7 @@ button { font: inherit; color: inherit; }
 }
 .dock.is-on { transform: none; visibility: visible; transition: transform .3s var(--ease); }
 .dock img { width: 40px; height: 40px; border-radius: var(--r-sm); }
-.dock p { font-weight: 800; font-stretch: 110%; font-size: 15px; line-height: 1.2; min-width: 0; }
+.dock p { font-weight: 800; font-size: 15px; line-height: 1.2; min-width: 0; }
 .dock p .label { display: block; margin-top: 3px; }
 .dock .btn-primary { margin-left: auto; min-height: 44px; padding: 0 var(--s4); font-size: 15px; gap: var(--s2); }
 @media (min-width: 768px) { .dock { display: none; } }
@@ -298,7 +283,6 @@ button { font: inherit; color: inherit; }
 /* Tablette et ordinateur : panneau en bas à gauche, jamais sur les boutons d’écoute */
 @media (min-width: 768px) {
   .analytics-panel { left: var(--s5); right: auto; bottom: var(--s5); transform: none; width: min(400px, calc(50vw - 48px)); }
-  .label { font-size: 12px; }
 }
 /* Petits écrans (navigateurs intégrés Instagram / TikTok) : panneau en haut,
    pour laisser les boutons d'écoute visibles */
@@ -318,10 +302,52 @@ button { font: inherit; color: inherit; }
   min-height: 56px; border-bottom: 1px solid var(--c-line);
 }
 .archives img { width: 40px; height: 40px; border-radius: var(--r-sm); background: var(--c-surface); object-fit: cover; }
-.archives strong { font-weight: 700; font-stretch: 105%; font-size: 15px; }
+.archives strong { font-weight: 700; font-size: 15px; }
 .archives .icon { width: 16px; height: 16px; color: var(--c-muted); transition: color .15s; }
 .archives a:hover .icon { color: var(--c-accent); }
 @media (min-width: 768px) {
   .archives { margin-top: var(--s7); }
   .archives ul { grid-template-columns: repeat(3, 1fr); column-gap: var(--s5); }
+}
+
+/* =========================================================
+   LOT 3 — Direction « Flyer rage »
+   ========================================================= */
+.label { letter-spacing: .08em; }
+.identity { padding-top: var(--s5); }
+.identity h1, .release-title, .section-head h2, .bonus h3,
+.video-facade strong, .disco strong, .archives strong { font-family: var(--f-display); text-transform: uppercase; }
+.identity h1 { font-weight: 900; font-size: 30px; letter-spacing: .01em; }
+.release-title { font-weight: 900; font-size: clamp(120px, 40vw, 220px); line-height: .8; letter-spacing: -.01em; }
+.release-sub { font-size: 16px; }
+.section-head h2 { font-weight: 900; font-size: 34px; letter-spacing: .01em; }
+.bonus h3 { font-weight: 900; font-size: 64px; line-height: .85; }
+.video-facade strong { font-weight: 900; font-size: 36px; }
+.disco strong, .archives strong { font-weight: 900; font-size: 22px; letter-spacing: .02em; }
+.archives strong { font-size: 19px; }
+.btn { font-weight: 700; }
+@media (min-width: 768px) {
+  .identity { padding-top: var(--s6); }
+  .release { align-items: end; }
+  .release-title { font-size: min(17vw, 250px); }
+  .section-head h2 { font-size: 48px; }
+  .video-facade strong { font-size: 52px; }
+}
+
+/* Signature HUD de la sortie (horloge + étoiles), relevée sur la cover */
+.hud { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.hud-time { font: 900 30px/1 var(--f-display); letter-spacing: .04em; color: var(--c-hud-time); font-variant-numeric: tabular-nums; }
+.hud-stars { display: inline-flex; gap: 3px; color: var(--c-hud-star, #3d8fc4); }
+.hud-stars svg { width: 12px; height: 12px; fill: currentColor; }
+.hud-tag { font: 700 14px/1 var(--f-display); letter-spacing: .08em; text-transform: uppercase; color: var(--c-accent); }
+
+/* Interlude : la bannière de la sortie, entière, plus bas dans la page */
+.city { margin: var(--s7) 0 0; }
+.city figure { margin: 0; }
+.city img { width: 100%; aspect-ratio: 3 / 1; background: var(--c-surface); }
+.city figcaption { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s3) var(--gutter) 0; }
+@media (min-width: 768px) {
+  .city { width: min(100% - 2 * var(--gutter), var(--max)); margin: var(--s8) auto 0; }
+  .city img { border-radius: var(--r-md); }
+  .city figcaption { padding-inline: 0; }
 }

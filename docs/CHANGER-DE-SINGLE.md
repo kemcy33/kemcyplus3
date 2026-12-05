@@ -44,6 +44,8 @@ Ajoute un objet **en tête** de `releases` :
               "alt": "Description de la cover" },
   "banner": { "src": "releases/nom/banner.webp", "width": 1800, "height": 600,  "alt": "Description de la bannière" },
   "share":  { "src": "releases/nom/og-1200x630.jpg", "type": "image/jpeg", "width": 1200, "height": 630, "alt": "Description courte" },
+  "hud": { "time": "JJ:MM", "stars": 6, "label": "Nouveau single" },
+  "bannerCaption": "Légende de l’interlude",
   "theme": "releases/nom/theme.css",
   "themeColor": "#000000",
   "listen": [
@@ -62,6 +64,7 @@ Règles :
 - Si une date ou un lien n’est pas connu, mets `null` ou retire la plateforme. N’invente rien.
 - `slug` est la valeur envoyée à Google Analytics (`release_slug`) : minuscules et `_` uniquement, et ne la change plus une fois publiée.
 - Plateformes reconnues : `spotify`, `soundcloud`, `youtube` (et `instagram`, `tiktok` pour les réseaux).
+- `hud` (signature au-dessus du titre : horloge et étoiles, à dériver de la nouvelle cover) et `bannerCaption` (légende de l’interlude) sont facultatifs. Sans `hud`, une étiquette simple « Nouveau single · date » s’affiche.
 - `visualizer`, `variants` et `share` sont facultatifs. Sans `share`, la bannière sert d’image de partage.
 
 ## 4. Générer et vérifier

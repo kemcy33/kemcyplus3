@@ -36,6 +36,8 @@ if (errors.length) { console.error('Erreurs :\n- ' + errors.join('\n- ')); proce
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (name, cls = 'icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const go = icon('arrow', 'icon go');
+const stars = (n) => `<span class="hud-stars" aria-hidden="true">${'<svg><use href="#i-star"/></svg>'.repeat(n)}</span>`;
+const frLongDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const track = (platform, release, placement, kind) =>
   `data-platform="${esc(platform)}" data-release="${esc(release)}" data-placement="${esc(placement)}" data-kind="${esc(kind)}"`;
 const frDate = (iso) => iso.split('-').reverse().join('.');
@@ -54,6 +56,7 @@ const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden=
 ${Object.entries(brandPaths).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('\n')}
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></symbol>
 <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></symbol>
 </svg>`;
 
 function page(release, base) {
@@ -99,7 +102,7 @@ function page(release, base) {
 <meta name="twitter:image" content="${esc(site.site.url + share.src)}">
 <meta name="twitter:image:alt" content="${esc(share.alt)}">
 <link rel="icon" href="${base}${esc(id.avatar.src)}" type="image/webp">
-<link rel="preload" href="${base}assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${base}assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}styles/base.css">
 <link rel="stylesheet" href="${base}${esc(release.theme)}">
 </head>
@@ -107,7 +110,6 @@ function page(release, base) {
 ${sprite}
 
 <header>
-  <div class="banner"><img src="${base}${esc(release.banner.src)}"${srcset(release.banner, base)} sizes="${BANNER_SIZES}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}"></div>
   <div class="wrap identity">
     <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
     <div>
@@ -126,7 +128,7 @@ ${site.socials.filter((s) => s.header).map((s) => `      <a href="${esc(s.url)}"
       <img src="${src(release.cover, base)}"${srcset(release.cover, base)} sizes="${HERO_SIZES}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
     </figure>
     <div class="release-body">
-      <p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>
+      ${release.hud ? `<p class="hud"><span class="sr-only">${esc(release.hud.label)}${release.date ? ', sorti le ' + frLongDate(release.date) : ''}</span><span class="hud-time" aria-hidden="true">${esc(release.hud.time)}</span>${stars(release.hud.stars || 0)}<span class="hud-tag" aria-hidden="true">${esc(release.hud.label)}</span></p>` : `<p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>`}
       <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
       ${release.subtitle ? `<p class="release-sub">${esc(release.subtitle)}</p>` : ''}
       <div class="listen" id="ecouter">
@@ -152,7 +154,14 @@ ${release.visualizer ? `
     </div>
   </section>
 ` : ''}
-  <section class="wrap section" aria-labelledby="discographie">
+${release.banner ? `  <section class="city" aria-label="${esc(release.bannerCaption || release.title)}">
+    <figure>
+      <img src="${base}${esc(release.banner.src)}"${srcset(release.banner, base)} sizes="${BANNER_SIZES}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}" loading="lazy" decoding="async">
+      <figcaption><span class="label">${esc(release.bannerCaption || release.title)}</span>${release.hud ? stars(release.hud.stars || 0) : ''}</figcaption>
+    </figure>
+  </section>
+
+` : ''}  <section class="wrap section" aria-labelledby="discographie">
     <div class="section-head"><h2 id="discographie">Discographie</h2><span class="label">${String(disco.length).padStart(2, '0')} titres</span></div>
     <ul class="disco" style="--cols:${Math.min(disco.length, 5)}">
 ${disco.map((r) => {

@@ -83,7 +83,13 @@
       "visualizer": {
         "youtubeId": "K_aob8HiO48",
         "url": "https://youtu.be/K_aob8HiO48"
-      }
+      },
+      "hud": {
+        "time": "02:12",
+        "stars": 6,
+        "label": "Nouveau single"
+      },
+      "bannerCaption": "+3 City · l’univers de UH UH"
     },
     {
       "slug": "sorry",
