@@ -6,6 +6,16 @@ Exemple : nouvelle sortie « NOM » (slug `nom`, dossier `nom`).
 
 Crée `releases/nom/` et dépose-y la cover et la bannière **telles que livrées** (WebP conseillé). Ne renomme pas, ne réenregistre pas et ne supprime pas les visuels précédents : leur page d’archive les utilise toujours.
 
+### Copies réduites et image de partage (fichiers dérivés)
+
+Les originaux ne sont jamais modifiés. Les copies sont de **nouveaux fichiers** à côté :
+
+```sh
+python3 -c "from PIL import Image; s=Image.open('releases/nom/cover.webp'); [s.resize((w,w), Image.Resampling.LANCZOS).save(f'releases/nom/cover-{w}.webp', 'WEBP', quality=90, method=6) for w in (500, 750)]"
+```
+
+Image de partage 1200 × 630 : adapte le texte et les chemins dans `tools/og/og.html`, lance `python3 -m http.server 8766` à la racine, puis `python3 tools/og/render.py releases/nom/og-1200x630.jpg`. La bannière y est posée entière, sans recadrage ni effet.
+
 ## 2. Créer le thème
 
 Copie `releases/uh-uh/theme.css` vers `releases/nom/theme.css`, puis remplace les couleurs par des valeurs relevées sur la nouvelle cover :
@@ -29,8 +39,11 @@ Ajoute un objet **en tête** de `releases` :
   "kind": "Single",
   "date": "AAAA-MM-JJ",
   "subtitle": "Une ligne courte.",
-  "cover":  { "src": "releases/nom/cover.webp",  "width": 1000, "height": 1000, "alt": "Description de la cover" },
+  "cover":  { "src": "releases/nom/cover.webp",  "width": 1000, "height": 1000,
+              "variants": [ { "src": "releases/nom/cover-500.webp", "width": 500 }, { "src": "releases/nom/cover-750.webp", "width": 750 } ],
+              "alt": "Description de la cover" },
   "banner": { "src": "releases/nom/banner.webp", "width": 1800, "height": 600,  "alt": "Description de la bannière" },
+  "share":  { "src": "releases/nom/og-1200x630.jpg", "type": "image/jpeg", "width": 1200, "height": 630, "alt": "Description courte" },
   "theme": "releases/nom/theme.css",
   "themeColor": "#000000",
   "listen": [
@@ -49,7 +62,7 @@ Règles :
 - Si une date ou un lien n’est pas connu, mets `null` ou retire la plateforme. N’invente rien.
 - `slug` est la valeur envoyée à Google Analytics (`release_slug`) : minuscules et `_` uniquement, et ne la change plus une fois publiée.
 - Plateformes reconnues : `spotify`, `soundcloud`, `youtube` (et `instagram`, `tiktok` pour les réseaux).
-- `visualizer` est facultatif.
+- `visualizer`, `variants` et `share` sont facultatifs. Sans `share`, la bannière sert d’image de partage.
 
 ## 4. Générer et vérifier
 

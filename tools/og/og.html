@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- Gabarit de l'image de partage 1200×630. Rendu : python3 tools/og/render.py
+     La bannière est posée telle quelle (aucun recadrage, aucun effet). -->
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../../styles/base.css">
+<link rel="stylesheet" href="../../releases/uh-uh/theme.css">
+<style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:var(--c-bg)}
+.og{position:relative;width:1200px;height:630px}
+.og-banner{position:absolute;left:24px;top:24px;width:1152px;height:384px;border-radius:12px}
+.og-foot{position:absolute;left:24px;right:24px;top:408px;bottom:24px;display:flex;align-items:center;gap:24px}
+.og-foot img{width:96px;height:96px;border-radius:50%}
+.og-name{font:900 52px/1 var(--f-sans);font-stretch:125%;letter-spacing:-.01em;color:var(--c-text)}
+.og-name span{color:var(--c-accent)}
+.og-foot .label{font-size:16px;margin-top:12px}
+.og-foot .label .now{color:var(--c-accent)}.og-foot .label time{color:var(--c-hud-time);margin-left:12px}
+.og-title{margin-left:auto;font:900 112px/.86 var(--f-sans);font-stretch:125%;letter-spacing:-.035em;color:var(--c-text)}
+</style></head><body>
+<div class="og">
+  <img class="og-banner" src="../../city-banner.webp" alt="">
+  <div class="og-foot">
+    <img src="../../city-profile.webp" alt="">
+    <div><div class="og-name">KEMCY<span>+3</span></div><p class="label"><span class="now">Nouveau single</span><time>02.12.2026</time></p></div>
+    <div class="og-title">UH UH</div>
+  </div>
+</div>
+</body></html>

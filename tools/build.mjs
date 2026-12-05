@@ -20,8 +20,9 @@ for (const r of site.releases) {
   slugs.add(r.slug);
   if (!r.listen?.length) errors.push(`${r.slug} : aucun lien d'écoute`);
   if (!r.date) warnings.push(`${r.slug} : date de sortie inconnue (affichée sans date)`);
-  for (const img of [r.cover, r.banner].filter(Boolean)) {
+  for (const img of [r.cover, r.banner, r.share].filter(Boolean)) {
     if (!img.remote && !existsSync(join(root, img.src))) errors.push(`${r.slug} : image introuvable ${img.src}`);
+    for (const v of img.variants || []) if (!existsSync(join(root, v.src))) errors.push(`${r.slug} : copie réduite introuvable ${v.src}`);
     if (img.remote) warnings.push(`${r.slug} : cover hébergée à l'extérieur (${new URL(img.src).hostname})`);
   }
   if (r.theme && !existsSync(join(root, r.theme))) errors.push(`${r.slug} : thème introuvable ${r.theme}`);
@@ -40,6 +41,12 @@ const track = (platform, release, placement, kind) =>
 const frDate = (iso) => iso.split('-').reverse().join('.');
 const year = (iso) => (iso ? iso.slice(0, 4) : null);
 const src = (img, base) => (img.remote ? img.src : base + img.src);
+// Copies réduites (fichiers dérivés, les originaux ne sont jamais modifiés)
+const srcset = (img, base) => img.variants?.length
+  ? ` srcset="${[...img.variants, { src: img.src, width: img.width }].map((v) => `${base}${esc(v.src)} ${v.width}w`).join(', ')}"`
+  : '';
+const smallest = (img, base) => (img.variants?.length ? base + img.variants[0].src : src(img, base));
+const HERO_SIZES = '(min-width: 1280px) 576px, (min-width: 768px) calc(50vw - 64px), calc(100vw - 40px)';
 
 const sprite = `<svg width="0" height="0" style="position:absolute" aria-hidden="true">
 ${Object.entries(brandPaths).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('\n')}
@@ -58,6 +65,7 @@ function page(release, base) {
   const title = `${id.name}${id.suffix} — ${release.title}`;
   const description = `Écoute ${release.title}, ${release.kind.toLowerCase()} de ${id.name}${id.suffix}. Spotify, SoundCloud, YouTube, discographie et réseaux.`;
   const b = site.bonus;
+  const share = release.share || { ...release.banner, type: 'image/webp' };
 
   return `<!doctype html>
 <!-- Fichier généré par tools/build.mjs à partir de data/site.json : ne pas modifier à la main. -->
@@ -74,16 +82,17 @@ function page(release, base) {
 <meta property="og:url" content="${esc(url)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
-<meta property="og:image" content="${esc(site.site.url + release.banner.src)}">
-<meta property="og:image:type" content="image/webp">
-<meta property="og:image:width" content="${release.banner.width}">
-<meta property="og:image:height" content="${release.banner.height}">
-<meta property="og:image:alt" content="${esc(release.banner.alt)}">
+<meta property="og:image" content="${esc(site.site.url + share.src)}">
+<meta property="og:image:type" content="${esc(share.type)}">
+<meta property="og:image:width" content="${share.width}">
+<meta property="og:image:height" content="${share.height}">
+<meta property="og:image:alt" content="${esc(share.alt)}">
 <meta property="og:locale" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${esc(site.site.url + release.banner.src)}">
+<meta name="twitter:image" content="${esc(site.site.url + share.src)}">
+<meta name="twitter:image:alt" content="${esc(share.alt)}">
 <link rel="icon" href="${base}${esc(id.avatar.src)}" type="image/webp">
 <link rel="preload" href="${base}assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}styles/base.css">
@@ -93,7 +102,7 @@ function page(release, base) {
 ${sprite}
 
 <header>
-  <div class="banner"><img src="${base}${esc(release.banner.src)}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}" fetchpriority="high"></div>
+  <div class="banner"><img src="${base}${esc(release.banner.src)}" width="${release.banner.width}" height="${release.banner.height}" alt="${esc(release.banner.alt)}"></div>
   <div class="wrap identity">
     <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
     <div>
@@ -109,7 +118,7 @@ ${site.socials.filter((s) => s.header).map((s) => `      <a href="${esc(s.url)}"
 <main>
   <section class="wrap release" aria-labelledby="release-title">
     <figure class="release-cover">
-      <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
+      <img src="${src(release.cover, base)}"${srcset(release.cover, base)} sizes="${HERO_SIZES}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
     </figure>
     <div class="release-body">
       <p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>
@@ -128,7 +137,7 @@ ${release.visualizer ? `
     <div class="section-head"><h2 id="visualizer">Visualizer officiel</h2></div>
     <div class="video">
       <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="Visualizer de ${esc(release.title)} sur YouTube">
-        <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
+        <img src="${smallest(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
         <span><strong>${esc(release.title)}</strong><span class="label">Vidéo · YouTube</span></span>
         <span class="play">${icon('play')}<span class="sr-only">Lire le visualizer de ${esc(release.title)}</span></span>
       </button>
@@ -144,7 +153,7 @@ ${release.visualizer ? `
     <ul class="disco">
 ${disco.map((r) => {
   const l = r.listen.find((x) => x.primary) || r.listen[0];
-  const meta = [r.kind, year(r.date)].filter(Boolean).join(' · ');
+  const meta = [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · ');
   return `      <li><a href="${esc(l.url)}" ${track(l.platform, r.slug, 'discography', 'music')}>
         <img src="${src(r.cover, base)}" alt="" width="56" height="56" loading="lazy" decoding="async"${r.cover.remote ? ' referrerpolicy="no-referrer" onerror="this.style.opacity=0"' : ''}>
         <span><strong>${esc(r.title)}</strong><span class="label">${esc(meta)}</span></span>
@@ -178,7 +187,7 @@ ${b ? `
 </footer>
 
 <div class="dock" id="dock" inert>
-  <img src="${src(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
+  <img src="${smallest(release.cover, base)}" width="${release.cover.width}" height="${release.cover.height}" alt="" loading="lazy" decoding="async">
   <p>${esc(release.title)}<span class="label">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span></p>
   <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'dock', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[primary.platform]}">${icon(primary.platform)}Écouter</a>
 </div>

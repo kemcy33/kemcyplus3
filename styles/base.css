@@ -6,8 +6,8 @@
 @font-face {
   font-family: "Archivo";
   src: url("../assets/fonts/archivo.woff2") format("woff2-variations");
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
+  font-weight: 400 900;
+  font-stretch: 100% 125%; /* police réduite aux graisses et largeurs utilisées */
   font-display: swap;
 }
 @font-face {
@@ -295,4 +295,15 @@ button { font: inherit; color: inherit; }
   .social li:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .analytics-panel { padding: var(--s4); font-size: 13px; }
   .analytics-choices { margin-top: var(--s3); }
+}
+
+/* Tablette et ordinateur : panneau en bas à gauche, jamais sur les boutons d’écoute */
+@media (min-width: 768px) {
+  .analytics-panel { left: var(--s5); right: auto; bottom: var(--s5); transform: none; width: min(400px, calc(50vw - 48px)); }
+  .label { font-size: 12px; }
+}
+/* Petits écrans (navigateurs intégrés Instagram / TikTok) : panneau en haut,
+   pour laisser les boutons d'écoute visibles */
+@media (max-width: 767px) and (max-height: 760px) {
+  .analytics-panel { top: var(--s3); bottom: auto; }
 }

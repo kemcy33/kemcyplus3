@@ -24,8 +24,9 @@
       "kind": "Single",
       "date": "2026-12-02",
       "subtitle": "+3 CITY — disponible partout.",
-      "cover": { "src": "city-cover.webp", "width": 1000, "height": 1000, "alt": "Cover de UH UH : KEMCY+3 en sweat rose dans +3 City, interface de jeu et téléphone Nokia." },
+      "cover": { "src": "city-cover.webp", "width": 1000, "height": 1000, "variants": [ { "src": "city-cover-500.webp", "width": 500 }, { "src": "city-cover-750.webp", "width": 750 } ], "alt": "Cover de UH UH : KEMCY+3 en sweat rose dans +3 City, interface de jeu et téléphone Nokia." },
       "banner": { "src": "city-banner.webp", "width": 1800, "height": 600, "alt": "+3 CITY : KEMCY+3 marche sur Ocean Beach, de nuit, à côté d’une voiture immatriculée KEMCY." },
+      "share": { "src": "releases/uh-uh/og-1200x630.jpg", "type": "image/jpeg", "width": 1200, "height": 630, "alt": "KEMCY+3 — UH UH, nouveau single. Bannière +3 CITY." },
       "theme": "releases/uh-uh/theme.css",
       "themeColor": "#0d070c",
       "listen": [
@@ -63,9 +64,12 @@
       "slug": "gyoza",
       "title": "GYOZA",
       "kind": "Single",
-      "date": null,
+      "date": "2026-11-18",
       "cover": { "src": "https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg", "remote": true },
-      "listen": [ { "platform": "soundcloud", "url": "https://soundcloud.com/kemcy3/gyoza", "primary": true } ]
+      "listen": [
+        { "platform": "spotify", "url": "https://open.spotify.com/track/4haxwyMg7mBeBRs7gbfoDr", "primary": true },
+        { "platform": "soundcloud", "url": "https://soundcloud.com/kemcy3/gyoza" }
+      ]
     }
   ],
 

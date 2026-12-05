@@ -14,6 +14,7 @@ HTML, CSS et JavaScript natifs. Aucune dépendance, aucun framework. Node 18+ se
 | Consentement et Google Analytics | `scripts/consent.js` | Non (identique au script d’origine) |
 | Visualizer au clic, barre d’écoute mobile | `scripts/ui.js` | Non |
 | Génération des pages | `tools/build.mjs`, `tools/icons.mjs` | Non |
+| Gabarit de l’image de partage | `tools/og/og.html`, `tools/og/render.py` | Texte à adapter |
 | Polices hébergées sur le site (licence OFL) | `assets/fonts/` | Non |
 | Pages produites | `index.html`, `releases/<dossier>/index.html` | Générées, ne pas modifier à la main |
 
@@ -33,5 +34,5 @@ Chaque sortie qui possède un dossier, un thème et une bannière obtient sa pag
 
 - `docs/CHANGER-DE-SINGLE.md` : procédure pour une nouvelle sortie
 - `docs/UTM.md` : convention des liens de campagne et lecture dans GA4
-- `docs/QA-LOT-1.md` : résultats des tests du lot 1
+- `docs/QA-LOT-1.md`, `docs/QA-LOT-2.md` : résultats des tests par lot
 - `docs/visuels-originaux.sha256` : empreintes des visuels d’origine (`sha256sum -c docs/visuels-originaux.sha256`)
