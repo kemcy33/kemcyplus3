@@ -36,7 +36,7 @@ a:focus-visible{outline:3px solid #b00070;outline-offset:4px}
 a:hover{box-shadow:2px 2px var(--ink)}
 section+section{margin-top:24px}
 section>h2{font-size:1.17rem;margin-bottom:8px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
 .grid a{justify-content:center}
 .tracks{display:grid;gap:8px}
 .tracks a{justify-content:space-between;gap:10px}
@@ -77,9 +77,9 @@ body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,lin
 <section class="feature" aria-labelledby="featured">
 <div class="featured-release"><img class="featured-cover" src="city-cover.webp" alt="UH UH" width="96" height="96" decoding="async"><div><p>NEW RELEASE · +3 CITY</p><h2 id="featured">UH UH</h2></div></div>
 <div class="actions">
-<a href="https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr" aria-label="Écouter UH UH sur Spotify"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/spotify.svg" alt="" width="18" height="18">Spotify</a>
-<a href="https://on.soundcloud.com/TeVHnvZrWE6ciwa9h6" aria-label="Écouter UH UH sur SoundCloud"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/soundcloud.svg" alt="" width="18" height="18">SoundCloud</a>
-<a href="https://youtu.be/K_aob8HiO48"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/youtube.svg" alt="" width="18" height="18">YouTube</a>
+<a href="https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr" data-platform="spotify" data-release="uh_uh" data-placement="featured" data-kind="music" aria-label="Écouter UH UH sur Spotify"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/spotify.svg" alt="" width="18" height="18">Spotify</a>
+<a href="https://on.soundcloud.com/TeVHnvZrWE6ciwa9h6" data-platform="soundcloud" data-release="uh_uh" data-placement="featured" data-kind="music" aria-label="Écouter UH UH sur SoundCloud"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/soundcloud.svg" alt="" width="18" height="18">SoundCloud</a>
+<a href="https://youtu.be/K_aob8HiO48" data-platform="youtube" data-release="uh_uh" data-placement="featured" data-kind="music"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/youtube.svg" alt="" width="18" height="18">YouTube</a>
 </div>
 </section>
 <section aria-labelledby="clip">
@@ -87,24 +87,25 @@ body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,lin
 <div class="clip-video">
 <iframe src="https://www.youtube-nocookie.com/embed/K_aob8HiO48" title="Clip de KEMCY+3 sur YouTube" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
 </div>
-<a class="clip-link" href="https://youtu.be/K_aob8HiO48">Voir sur YouTube</a>
+<a class="clip-link" href="https://youtu.be/K_aob8HiO48" data-platform="youtube" data-release="uh_uh" data-placement="visualizer" data-kind="music">Voir sur YouTube</a>
 </section>
 <section aria-labelledby="profiles">
 <h2 id="profiles">Musique &amp; réseaux</h2>
 <div class="grid">
-<a href="https://open.spotify.com/artist/009ev21x0Q0HioE1gIUvhT"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/spotify.svg" alt="" width="18" height="18">Spotify</a>
-<a href="https://soundcloud.com/kemcy3"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/soundcloud.svg" alt="" width="18" height="18">SoundCloud</a>
-<a href="https://www.instagram.com/_kemcy/"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/instagram.svg" alt="" width="18" height="18">Instagram</a>
-<a href="https://www.youtube.com/@_KEMCY"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/youtube.svg" alt="" width="18" height="18">YouTube</a>
+<a href="https://open.spotify.com/artist/009ev21x0Q0HioE1gIUvhT" data-platform="spotify" data-release="artist" data-placement="profiles" data-kind="music"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/spotify.svg" alt="" width="18" height="18">Spotify</a>
+<a href="https://soundcloud.com/kemcy3" data-platform="soundcloud" data-release="artist" data-placement="profiles" data-kind="music"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/soundcloud.svg" alt="" width="18" height="18">SoundCloud</a>
+<a href="https://www.instagram.com/_kemcy/" data-platform="instagram" data-release="artist" data-placement="profiles" data-kind="social"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/instagram.svg" alt="" width="18" height="18">Instagram</a>
+<a href="https://www.youtube.com/@_KEMCY" data-platform="youtube" data-release="artist" data-placement="profiles" data-kind="music"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/youtube.svg" alt="" width="18" height="18">YouTube</a>
+<a href="https://www.tiktok.com/@__kemcy" data-platform="tiktok" data-release="artist" data-placement="profiles" data-kind="social"><img class="brand-icon" src="https://cdn.jsdelivr.net/npm/simple-icons@v14/icons/tiktok.svg" alt="" width="18" height="18">TikTok</a>
 </div>
 </section>
 
 <section aria-labelledby="singles">
 <h2 id="singles">Discographie</h2>
-<div class="tracks"><a href="https://soundcloud.com/kemcy3/gyoza"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg" alt="" width="52" height="52">GYOZA</strong><span>SoundCloud</span></a>
-<a href="https://open.spotify.com/search/KEMCY%20%2B3%20SORRY"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/61Sb5cGzBlL._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">SORRY</strong><span>Rechercher sur Spotify</span></a>
-<a href="https://open.spotify.com/search/KEMCY%20%2B3%20CROSS"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/51bmnMrlL7L._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">CROSS</strong><span>Rechercher sur Spotify</span></a>
-<a href="https://open.spotify.com/search/KEMCY%20%2B3%20GAME%20OVER"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/51u3yP-0JML._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">GAME OVER</strong><span>Rechercher sur Spotify</span></a>
+<div class="tracks"><a href="https://soundcloud.com/kemcy3/gyoza" data-platform="soundcloud" data-release="gyoza" data-placement="discography" data-kind="music"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg" alt="" width="52" height="52">GYOZA</strong><span>SoundCloud</span></a>
+<a href="https://open.spotify.com/track/5ZiFcIAfFBeDWKRz8TFtNV" data-platform="spotify" data-release="sorry" data-placement="discography" data-kind="music"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/61Sb5cGzBlL._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">SORRY</strong><span>Spotify</span></a>
+<a href="https://open.spotify.com/track/58RuuWFvskgXcE5Qy1d7KG" data-platform="spotify" data-release="cross" data-placement="discography" data-kind="music"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/51bmnMrlL7L._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">CROSS</strong><span>Spotify</span></a>
+<a href="https://open.spotify.com/track/0wfqhbKEPIgH69kX3DEGXn" data-platform="spotify" data-release="game_over" data-placement="discography" data-kind="music"><strong class="track-title"><img class="track-cover" src="https://m.media-amazon.com/images/I/51u3yP-0JML._SX354_SY354_BL0_QL100_.jpg" alt="" width="52" height="52" loading="lazy" decoding="async">GAME OVER</strong><span>Spotify</span></a>
 </div>
 </section>
 <section aria-labelledby="game">
@@ -112,7 +113,7 @@ body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,lin
 <div class="game-frame">
 <iframe src="https://s0kush.github.io/kemcy-gyoza/" title="Jouer à GYOZA" loading="lazy" allow="fullscreen" allowfullscreen></iframe>
 </div>
-<a class="clip-link" href="https://s0kush.github.io/kemcy-gyoza/">Ouvrir le jeu dans une page dédiée</a>
+<a class="clip-link" href="https://s0kush.github.io/kemcy-gyoza/" data-platform="game" data-release="gyoza" data-placement="game" data-kind="game">Ouvrir le jeu dans une page dédiée</a>
 </section>
 <footer>Maison de Bois</footer>
 
@@ -187,6 +188,20 @@ body{background:radial-gradient(#ff80cd44 1px,transparent 1.5px) 0 0/9px 9px,lin
   document.getElementById('analytics-settings').addEventListener('click', function () {
     panel.hidden = false;
     document.getElementById('analytics-deny').focus();
+  });
+  // Event distinct from GA4's automatic outbound "click".
+  // Incoming UTM attribution is handled by GA4 on the original page URL.
+  // No Analytics tag loading or event transmission before explicit consent.
+  document.addEventListener('click', function (event) {
+    const link = event.target.closest && event.target.closest('a[data-platform]');
+    if (!link || !started || window['ga-disable-' + id] || typeof window.gtag !== 'function') return;
+    window.gtag('event', 'kemcy_link_click', {
+      destination_platform: link.dataset.platform,
+      release_slug: link.dataset.release,
+      link_placement: link.dataset.placement,
+      link_kind: link.dataset.kind,
+      link_url: link.href
+    });
   });
   const choice = readChoice();
   if (choice === 'allow') startAnalytics();
