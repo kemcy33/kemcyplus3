@@ -15,8 +15,61 @@
     },
     "footer": "Maison de Bois"
   },
-  "activeRelease": "uh_uh",
+  "activeRelease": "kobe",
   "releases": [
+    {
+      "slug": "kobe",
+      "folder": "kobe",
+      "title": "KOBE",
+      "kind": "Single",
+      "date": "2026-12-23",
+      "subtitle": "Le clip et le son sont partout.",
+      "cover": {
+        "src": "releases/kobe/cover.webp",
+        "width": 640,
+        "height": 640,
+        "alt": "Cover de KOBE : KEMCY+3 en maillot rayé bleu nuit, guitare noire à la main, devant un ciel de bulles et d’arc-en-ciel bordé de touches de piano."
+      },
+      "share": {
+        "src": "releases/kobe/og-1200x630.jpg",
+        "type": "image/jpeg",
+        "width": 1200,
+        "height": 630,
+        "alt": "KEMCY+3, KOBE, nouveau single."
+      },
+      "theme": "releases/kobe/theme.css",
+      "themeColor": "#8fb6f2",
+      "listen": [
+        {
+          "platform": "spotify",
+          "url": "https://open.spotify.com/track/7CN0QGsqAvugkUKQi7ZS9U",
+          "primary": true
+        },
+        {
+          "platform": "youtube",
+          "url": "https://youtu.be/b6jX1Mtm2q4",
+          "label": "Voir le clip"
+        }
+      ],
+      "visualizer": {
+        "youtubeId": "b6jX1Mtm2q4",
+        "url": "https://youtu.be/b6jX1Mtm2q4",
+        "label": "Clip officiel"
+      },
+      "monde": {
+        "perso": "monde/perso.glb",
+        "danses": "monde/danses.glb",
+        "iles": [
+          "uh_uh",
+          "gyoza",
+          "sorry",
+          "cross",
+          "game_over",
+          "electron",
+          "xan_nie"
+        ]
+      }
+    },
     {
       "slug": "uh_uh",
       "folder": "uh-uh",
@@ -97,8 +150,7 @@
       "kind": "Single",
       "date": "2026-07-09",
       "cover": {
-        "src": "https://m.media-amazon.com/images/I/61Sb5cGzBlL._SX354_SY354_BL0_QL100_.jpg",
-        "remote": true
+        "src": "covers/sorry.webp"
       },
       "listen": [
         {
@@ -114,8 +166,7 @@
       "kind": "Single",
       "date": "2026-04-02",
       "cover": {
-        "src": "https://m.media-amazon.com/images/I/51bmnMrlL7L._SX354_SY354_BL0_QL100_.jpg",
-        "remote": true
+        "src": "covers/cross.webp"
       },
       "listen": [
         {
@@ -131,8 +182,7 @@
       "kind": "Single",
       "date": "2026-03-12",
       "cover": {
-        "src": "https://m.media-amazon.com/images/I/51u3yP-0JML._SX354_SY354_BL0_QL100_.jpg",
-        "remote": true
+        "src": "covers/game-over.webp"
       },
       "listen": [
         {
@@ -148,8 +198,7 @@
       "kind": "Single",
       "date": "2026-11-18",
       "cover": {
-        "src": "https://m.media-amazon.com/images/I/518FJfx3xvL._SX472_SY472_BL0_QL100_.jpg",
-        "remote": true
+        "src": "covers/gyoza.webp"
       },
       "listen": [
         {
@@ -169,8 +218,7 @@
       "kind": "Single",
       "date": "2026-02-27",
       "cover": {
-        "src": "https://i.scdn.co/image/ab67616d0000b273c23a94a21154f733c725cd95",
-        "remote": true
+        "src": "covers/electron.webp"
       },
       "listen": [
         {
@@ -187,8 +235,7 @@
       "date": "2025-09-25",
       "archive": true,
       "cover": {
-        "src": "https://i.scdn.co/image/ab67616d0000b27388724f74dd451edba4f95aca",
-        "remote": true
+        "src": "covers/xan.webp"
       },
       "listen": [
         {

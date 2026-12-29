@@ -1,0 +1,22 @@
+/* ==========================================================
+   THÈME DE SORTIE : KOBE
+   Couleurs relevées sur la cover : ciel, maillot bleu nuit,
+   arc-en-ciel, touches de piano. L'orange vient du ballon.
+   ========================================================== */
+:root {
+  --c-bg: #a9c5f6;
+  --c-surface: #ffffff;
+  --c-surface-hover: #fff3b8;
+  --c-line: rgb(20 27 71 / 0.22);
+
+  --c-text: #141b47;
+  --c-muted: #2f3a72;
+
+  --c-accent: #ff8b3d;
+  --c-accent-hover: #ffa05e;
+  --c-on-accent: #141b47;
+
+  --c-hud-time: #141b47;
+  --c-hud-star: #141b47;
+  --c-focus: #141b47;
+}

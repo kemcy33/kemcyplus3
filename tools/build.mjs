@@ -29,7 +29,13 @@ for (const r of site.releases) {
 }
 const active = site.releases.find((r) => r.slug === site.activeRelease);
 if (!active) errors.push(`activeRelease "${site.activeRelease}" absent de releases`);
-else for (const k of ['folder', 'banner', 'theme', 'cover']) if (!active[k]) errors.push(`sortie active : champ "${k}" manquant`);
+else for (const k of ['folder', 'theme', 'cover']) if (!active[k]) errors.push(`sortie active : champ "${k}" manquant`);
+// Le monde 3D a besoin de ses fichiers ; le personnage peut manquer sur une branche de travail.
+for (const r of site.releases.filter((x) => x.monde)) {
+  if (!existsSync(join(root, r.monde.danses))) errors.push(`${r.slug} : danses introuvables ${r.monde.danses}`);
+  if (!existsSync(join(root, r.monde.perso))) warnings.push(`${r.slug} : PERSONNAGE ABSENT (${r.monde.perso}), ne pas publier sans lui`);
+  for (const i of r.monde.iles) if (!site.releases.some((x) => x.slug === i)) errors.push(`${r.slug} : île inconnue ${i}`);
+}
 if (errors.length) { console.error('Erreurs :\n- ' + errors.join('\n- ')); process.exit(1); }
 
 // ---------- Outils ----------
@@ -59,6 +65,52 @@ ${Object.entries(brandPaths).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 2
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></symbol>
 </svg>`;
 
+// ---------- Premier écran jouable (sorties qui ont un champ "monde") ----------
+function mondeHtml(release, base, entete) {
+  const [primary, ...others] = release.listen;
+  const fiche = (r) => { const l = r.listen.find((x) => x.primary) || r.listen[0]; return { slug: r.slug, titre: r.title, date: [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · '), cover: smallest(r.cover, base), url: l.url }; };
+  const iles = release.monde.iles.map((s) => fiche(site.releases.find((r) => r.slug === s)));
+  const data = { perso: base + release.monde.perso, danses: base + release.monde.danses, active: fiche(release), iles };
+  return `  <section class="monde" id="monde" aria-labelledby="release-title">
+    <img class="monde-secours" src="${src(release.cover, base)}" alt="${esc(release.cover.alt)}" width="${release.cover.width}" height="${release.cover.height}">
+    <canvas id="monde-toile" aria-hidden="true"></canvas>
+    ${entete}
+    <div class="monde-une">
+      <p class="monde-tag">Nouveau ${esc(release.kind.toLowerCase())}${release.date ? ` · <time datetime="${release.date}">${frLongDate(release.date)}</time>` : ''}</p>
+      <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
+      <div class="listen" id="ecouter">
+        <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'featured', 'music')}>${icon(primary.platform)}Écouter sur ${PLATFORM_NAMES[primary.platform]}${go}</a>
+        <div class="listen-alt">
+${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.platform, release.slug, 'featured', 'music')}>${icon(l.platform)}${esc(l.label || PLATFORM_NAMES[l.platform])}</a>`).join('\n')}
+          <button class="btn" id="monde-jouer" type="button" disabled>${icon('play')}Jouer</button>
+        </div>
+      </div>
+    </div>
+    <p class="monde-charge" id="monde-charge" role="status" hidden></p>
+
+    <div class="hud3">
+      <div class="hud3-haut">
+        <button type="button" id="monde-quitter">Quitter</button>
+        <p class="hud3-pts"><span id="monde-pts">0</span><small>record <b id="monde-record">0</b></small></p>
+        <p class="hud3-notes"><span id="monde-notes">0</span><small>notes</small></p>
+        <button type="button" id="monde-son" aria-pressed="true">Son</button>
+        <button type="button" id="monde-carte" aria-expanded="false" aria-controls="monde-liste">Les sons</button>
+      </div>
+      <div class="hud3-liste" id="monde-liste" hidden>
+        <button type="button" data-ile="-1"><img src="${smallest(release.cover, base)}" alt="" width="40" height="40">${esc(release.title)}</button>
+${iles.map((s, i) => `        <button type="button" data-ile="${i}"><img src="${esc(s.cover)}" alt="" width="40" height="40" loading="lazy">${esc(s.titre)}</button>`).join('\n')}
+      </div>
+      <p id="monde-cri" aria-live="polite"></p>
+      <p class="hud3-aide" id="monde-aide"><span class="clavier">Flèches ou ZQSD pour courir, souris pour regarder. Maintiens E pour tirer, lâche dans le vert.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Maintiens Tirer, lâche dans le vert.</span></p>
+      <div class="hud3-jauge" id="monde-jauge" hidden><i></i><b></b></div>
+      <div class="hud3-fiche" id="monde-fiche" hidden><img alt="" width="72" height="72"><p><strong></strong><span></span></p><a class="btn btn-primary" href="${esc(primary.url)}" ${track('spotify', release.slug, 'monde', 'music')}>${icon('spotify')}Écouter</a></div>
+      <div class="hud3-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-tir">Tirer</button></div>
+      <div class="hud3-joy" id="monde-joy"><i></i></div>
+    </div>
+    <script type="application/json" id="monde-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  </section>`;
+}
+
 function page(release, base) {
   const id = site.identity;
   const isActive = release.slug === site.activeRelease;
@@ -74,6 +126,37 @@ function page(release, base) {
   const description = `Écoute ${release.title}, ${release.kind.toLowerCase()} de ${id.name}${id.suffix}. Spotify, SoundCloud, YouTube, discographie et réseaux.`;
   const b = site.bonus;
   const share = release.share || { ...release.banner, type: 'image/webp' };
+  const monde = release.monde;
+  const vid = release.visualizer?.label || 'Visualizer';
+
+  const entete = `<header>
+  <div class="wrap identity">
+    <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
+    <div>
+      <h1>${esc(id.name)}<span>${esc(id.suffix)}</span></h1>
+      <p class="label">${esc(id.tagline)}</p>
+    </div>
+    <nav class="identity-social" aria-label="Réseaux principaux">
+${site.socials.filter((s) => s.header).map((s) => `      <a href="${esc(s.url)}" ${track(s.platform, 'artist', 'header', s.kind)} aria-label="${esc(s.label)}">${icon(s.platform)}</a>`).join('\n')}
+    </nav>
+  </div>
+</header>`;
+  const une = `  <section class="wrap release" aria-labelledby="release-title">
+    <figure class="release-cover">
+      <img src="${src(release.cover, base)}"${srcset(release.cover, base)} sizes="${HERO_SIZES}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
+    </figure>
+    <div class="release-body">
+      ${release.hud ? `<p class="hud"><span class="sr-only">${esc(release.hud.label)}${release.date ? ', sorti le ' + frLongDate(release.date) : ''}</span><span class="hud-time" aria-hidden="true">${esc(release.hud.time)}</span>${stars(release.hud.stars || 0)}<span class="hud-tag" aria-hidden="true">${esc(release.hud.label)}</span></p>` : `<p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>`}
+      <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
+      ${release.subtitle ? `<p class="release-sub">${esc(release.subtitle)}</p>` : ''}
+      <div class="listen" id="ecouter">
+        <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'featured', 'music')}>${icon(primary.platform)}Écouter sur ${PLATFORM_NAMES[primary.platform]}${go}</a>
+${others.length ? `        <div class="listen-alt">
+${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.platform, release.slug, 'featured', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[l.platform]}">${icon(l.platform)}${PLATFORM_NAMES[l.platform]}</a>`).join('\n')}
+        </div>` : ''}
+      </div>
+    </div>
+  </section>`;
 
   return `<!doctype html>
 <!-- Fichier généré par tools/build.mjs à partir de data/site.json : ne pas modifier à la main. -->
@@ -105,47 +188,23 @@ function page(release, base) {
 <link rel="preload" href="${base}assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}styles/base.css">
 <link rel="stylesheet" href="${base}${esc(release.theme)}">
-</head>
+${monde ? `<link rel="stylesheet" href="${base}styles/monde.css">
+<script type="importmap">{"imports":{"three":"./${base}assets/three/three.module.min.js","three/addons/":"./${base}assets/three/addons/"}}</script>
+` : ''}</head>
 <body data-release="${esc(release.slug)}">
 ${sprite}
 
-<header>
-  <div class="wrap identity">
-    <img class="avatar" src="${base}${esc(id.avatar.src)}" width="${id.avatar.width}" height="${id.avatar.height}" alt="">
-    <div>
-      <h1>${esc(id.name)}<span>${esc(id.suffix)}</span></h1>
-      <p class="label">${esc(id.tagline)}</p>
-    </div>
-    <nav class="identity-social" aria-label="Réseaux principaux">
-${site.socials.filter((s) => s.header).map((s) => `      <a href="${esc(s.url)}" ${track(s.platform, 'artist', 'header', s.kind)} aria-label="${esc(s.label)}">${icon(s.platform)}</a>`).join('\n')}
-    </nav>
-  </div>
-</header>
+${monde ? '' : entete}
 
 <main>
-  <section class="wrap release" aria-labelledby="release-title">
-    <figure class="release-cover">
-      <img src="${src(release.cover, base)}"${srcset(release.cover, base)} sizes="${HERO_SIZES}" width="${release.cover.width}" height="${release.cover.height}" alt="${esc(release.cover.alt)}" fetchpriority="high">
-    </figure>
-    <div class="release-body">
-      ${release.hud ? `<p class="hud"><span class="sr-only">${esc(release.hud.label)}${release.date ? ', sorti le ' + frLongDate(release.date) : ''}</span><span class="hud-time" aria-hidden="true">${esc(release.hud.time)}</span>${stars(release.hud.stars || 0)}<span class="hud-tag" aria-hidden="true">${esc(release.hud.label)}</span></p>` : `<p class="label release-meta"><span class="now">${isActive ? 'Nouveau ' + esc(release.kind.toLowerCase()) : esc(release.kind)}</span>${release.date ? `<time datetime="${release.date}">${frDate(release.date)}</time>` : ''}</p>`}
-      <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
-      ${release.subtitle ? `<p class="release-sub">${esc(release.subtitle)}</p>` : ''}
-      <div class="listen" id="ecouter">
-        <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'featured', 'music')}>${icon(primary.platform)}Écouter sur ${PLATFORM_NAMES[primary.platform]}${go}</a>
-${others.length ? `        <div class="listen-alt">
-${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.platform, release.slug, 'featured', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[l.platform]}">${icon(l.platform)}${PLATFORM_NAMES[l.platform]}</a>`).join('\n')}
-        </div>` : ''}
-      </div>
-    </div>
-  </section>
+${monde ? mondeHtml(release, base, entete) : une}
 ${release.visualizer ? `
   <section class="wrap section" aria-labelledby="visualizer">
-    <div class="section-head"><h2 id="visualizer">Visualizer</h2></div>
+    <div class="section-head"><h2 id="visualizer">${monde ? 'Le clip' : 'Visualizer'}</h2></div>
     <div class="video">
-      <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="Visualizer de ${esc(release.title)} sur YouTube">
-        <span class="play">${icon('play')}<span class="sr-only">Lire le visualizer de ${esc(release.title)}</span></span>
-        <span><strong>${esc(release.title)}</strong><span class="label">Visualizer officiel · YouTube</span></span>
+      <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="${esc(vid)} de ${esc(release.title)} sur YouTube">
+        <span class="play">${icon('play')}<span class="sr-only">Lire : ${esc(vid)} de ${esc(release.title)}</span></span>
+        <span><strong>${esc(release.title)}</strong><span class="label">${release.visualizer.label ? esc(vid) : 'Visualizer officiel'} · YouTube</span></span>
       </button>
     </div>
     <div class="video-note">
@@ -163,7 +222,7 @@ ${release.banner ? `  <section class="city" aria-label="${esc(release.bannerCapt
 
 ` : ''}  <section class="wrap section" aria-labelledby="discographie">
     <div class="section-head"><h2 id="discographie">Discographie</h2><span class="label">${String(disco.length).padStart(2, '0')} titres</span></div>
-    <ul class="disco" style="--cols:${Math.min(disco.length, 5)}">
+    <ul class="disco" style="--cols:${Math.min(disco.length, 6)}">
 ${disco.map((r) => {
   const l = r.listen.find((x) => x.primary) || r.listen[0];
   const meta = [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · ');
@@ -229,7 +288,8 @@ ${b ? `
 
 <script src="${base}scripts/consent.js"></script>
 <script src="${base}scripts/ui.js"></script>
-</body>
+${monde ? `<script type="module" src="${base}monde/monde.js"></script>
+` : ''}</body>
 </html>
 `;
 }
@@ -237,7 +297,7 @@ ${b ? `
 // ---------- Écriture ----------
 writeFileSync(join(root, 'index.html'), page(active, ''));
 console.log(`index.html → ${active.title} (sortie active)`);
-for (const r of site.releases.filter((x) => x.folder && x.theme && x.banner)) {
+for (const r of site.releases.filter((x) => x.folder && x.theme)) {
   const dir = join(root, 'releases', r.folder);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), page(r, '../../'));

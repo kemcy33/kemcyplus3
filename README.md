@@ -13,6 +13,7 @@ HTML, CSS et JavaScript natifs. Aucune dépendance, aucun framework. Node 18+ se
 | Mise en page, typographie, composants | `styles/base.css` | Non |
 | Consentement et Google Analytics | `scripts/consent.js` | Non (identique au script d’origine) |
 | Visualizer au clic, barre d’écoute mobile | `scripts/ui.js` | Non |
+| Monde 3D (premier écran jouable), voir `docs/MONDE-3D.md` | `monde/`, `styles/monde.css`, `assets/three/` | Non |
 | Génération des pages | `tools/build.mjs`, `tools/icons.mjs` | Non |
 | Gabarit de l’image de partage | `tools/og/og.html`, `tools/og/render.py` | Texte à adapter |
 | Polices hébergées sur le site (licence OFL) : Big Shoulders Display et Barlow (lot 3). Archivo et Space Mono ne sont plus utilisées et sont conservées en attendant ta validation pour les supprimer. | `assets/fonts/` | Non |
