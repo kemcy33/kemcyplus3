@@ -3,7 +3,9 @@
 Un seul écran, sans information ni lien musical : on suit le personnage, et les choix flottent de chaque côté de lui.
 Actif quand la sortie en cours a un champ `monde` dans `data/site.json` :
 
-- `perso` : modèle du personnage avec ses 28 danses (`monde/perso.glb`, environ 3 Mo). Il est sculpté par `python3 tools/perso/sculpte.py` à partir du squelette `tools/perso/danses.glb` (il faut numpy, scikit-image et fast-simplification). Le visage suit `tools/perso/traits.json` : frange, sourcils, yeux, pupilles, nez et bouche relevés sur la pochette de KOBE.
+- `perso` : modèle du personnage avec ses 30 danses (`monde/perso.glb`, environ 3 Mo). Il est sculpté par `python3 tools/perso/sculpte.py` à partir du squelette `tools/perso/danses.glb` (il faut numpy, scikit-image et fast-simplification). Le visage suit `tools/perso/traits.json` : frange, sourcils, yeux, pupilles, nez et bouche relevés sur la pochette de KOBE.
+- Vraies danses (C-Walk, Jerk, Reject, Dougie) : `python3 tools/perso/danses.py` les écrit dans `tools/perso/danses_vraies.npz`, que `sculpte.py` ajoute ensuite au modèle. Dougie, Jerk et Reject suivent des positions relevées image par image sur des démonstrations filmées (`tools/perso/poses_danses.npz`) ; le C-Walk est animé pas à pas, avec le talon ou la plante planté au sol. Vidéos étudiées : STEEZY pour le [Dougie](https://www.youtube.com/watch?v=YkOSbXQu3DI), le [Jerk](https://www.youtube.com/watch?v=AHoO97W2bRc) et le [Reject](https://www.youtube.com/watch?v=uC6x3c_b2GM) ; [Patty Moves](https://www.youtube.com/watch?v=52SzYPbvA0g) et [JD Dance Tutorial](https://www.youtube.com/watch?v=cRY0MpDinPQ) pour le C-Walk.
+- Le nez est un vrai volume, d'après le profil de la pochette de UH UH. Le trait dessiné dessus (`trait_nez`) n'apparaît que de face ; de côté, c'est le contour du nez qui le remplace.
 - `iles` : les îles à visiter, dans l'ordre. Leur décor est dans `DECORS` (`monde/decor.js`), leur nom dans `DECOR` (`monde/monde.js`).
 
 La page de la sortie (pochette, écoute, clip, discographie) reste à `releases/<dossier>/`. L'accueil ne pointe pas vers elle pour l'instant.

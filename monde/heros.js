@@ -24,6 +24,11 @@ const recette = (m, k, dedans) => {
   }; m.customProgramCacheKey = () => 'toon' + k + (m.map ? 'm' : '') + (dedans ? 'd' : ''); return m;
 };
 export const toon = (map, dedans) => recette(new T.MeshToonMaterial({ map, gradientMap: degrade, side: T.DoubleSide }), 0, dedans);
+// Le trait dessiné sur le nez ne vaut que de face : de trois quarts et de profil, c'est le contour du vrai nez qui prend le relais.
+function traitDeFace(o) {
+  const m = o.material = new T.MeshBasicMaterial({ color: '#17101a', transparent: true, depthWrite: false, fog: false }), i = o.skeleton.bones.findIndex((b) => /Head$/.test(b.name)), M = new T.Matrix4(), p = new T.Vector3();
+  o.onBeforeRender = (r, s, cam) => { M.multiplyMatrices(o.skeleton.bones[i].matrixWorld, o.skeleton.boneInverses[i]).invert(); p.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(M); const a = Math.atan2(p.x - 0.04, p.z); m.opacity = (1 - T.MathUtils.smoothstep(a, 0.10, 0.26)) * T.MathUtils.smoothstep(a, -1.0, -0.6); };
+}
 export function habiller(racine) {
   const encre = [], vis = { sourire: [], cri: [] }, objets = []; racine.traverse((o) => { if (o.isMesh) objets.push(o); });
   for (const o of objets) {
@@ -33,6 +38,7 @@ export function habiller(racine) {
 o.material = recette(new T.MeshToonMaterial({ color: c, gradientMap: degrade, emissive: c, emissiveIntensity: nom === 'peau' ? 0.42 : 0.34 }), LISSE[nom] || 0);
     }
     if (face) { vis[face].push(o); }
+    if (nom === 'trait_nez') traitDeFace(o);
     const e = TRAIT[nom]; if (e && !face) {
       const m = new T.MeshBasicMaterial({ color: '#17101a', side: T.BackSide, fog: false });
       m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>').replace('#include <begin_vertex>', `vec3 transformed = position + normalize(normal) * ${(0.0062 * e).toFixed(4)};`); }; m.customProgramCacheKey = () => 'encre' + e;

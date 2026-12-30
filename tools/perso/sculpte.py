@@ -4,6 +4,8 @@ import json, struct, sys, os
 import numpy as np
 from skimage.measure import marching_cubes
 import fast_simplification
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 ICI = os.path.dirname(os.path.abspath(__file__)); RAC = os.path.join(ICI, '..', '..')
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ICI, 'danses.glb')
 SORTIE = sys.argv[2] if len(sys.argv) > 2 else os.path.join(RAC, 'monde', 'perso.glb')
@@ -68,9 +70,19 @@ def sup(p, c, r, n):  # ellipsoïde carré : plus n est grand, plus les faces so
 OREILLE = (0.408, -0.205, 0.015)
 def crane(p):  # front large, mâchoire très large et menton plat
     return smin(sup(p, (0, 0.0, 0), (0.405, 0.345, 0.340), 2.3), sup(p, (0, -0.150, 0.020), (0.398, 0.226, 0.320), 2.45), 0.05)
+# Nez : un vrai petit coin pointu, d'après le profil de la pochette de UH UH (arête droite, pointe, petit cran, dessous court).
+NEZ = [(-0.030, 0.318), (-0.062, 0.342), (-0.120, 0.374), (-0.180, 0.411), (-0.196, 0.412), (-0.212, 0.402), (-0.226, 0.397), (-0.244, 0.380), (-0.252, 0.350), (-0.258, 0.26), (-0.030, 0.26)]
+def nez(p):
+    x, y, z = p[..., 0], p[..., 1], p[..., 2]; d2 = poly(np.stack([y, z], -1), NEZ); xc = np.interp(y, [-0.26, -0.19, -0.03], [0.046, 0.046, 0.034]); l = np.interp(y, [-0.255, -0.225, -0.16, -0.03], [0.034, 0.038, 0.027, 0.012]); av = np.clip((z - 0.33) / 0.085, 0, 1)
+    return smax(d2, (np.abs(x - xc) - l * (1 - 0.52 * av)) * 0.92, 0.014) - 0.004
 def visage(p):
-    m = miroir(p); d = smin(crane(p), ell(m, OREILLE, (0.122, 0.113, 0.088)), 0.060)
-    nez = smin(cone(p, (0.045, -0.085, 0.318), (0.066, -0.200, 0.350), 0.014, 0.030), sph(p, (0.050, -0.222, 0.348), 0.028), 0.03); return smin(d, nez, 0.05)
+    m = miroir(p); d = smin(crane(p), ell(m, OREILLE, (0.122, 0.113, 0.088)), 0.060); return smin(d, nez(p), 0.018)
+def devant(f, xy, z0=0.52, z1=0.10):  # profondeur de la surface vue de face
+    z = np.linspace(z0, z1, 800, dtype=f32); q = np.stack([np.full_like(z, xy[0]), np.full_like(z, xy[1]), z], -1); return float(z[np.argmax(f(q) < 0)])
+def tube3(p, C, w):  # trait d'encre le long d'une courbe
+    d = np.full(p.shape[:-1], 9.0, f32)
+    for a, b, wa, wb in zip(C[:-1], C[1:], w[:-1], w[1:]): d = np.minimum(d, cone(p, a, b, wa, wb))
+    return d
 FR = np.array(TR['frange'], f32)
 OUV = np.vstack([FR, [[0.235, 0.020], [0.330, 0.050], [0.372, 0.004], [0.378, -0.070], [0.440, -0.075], [0.62, -0.10], [0.62, -0.62], [-0.62, -0.62], [-0.62, -0.13], [-0.440, -0.095], [-0.398, -0.112], [-0.362, -0.075], [-0.350, -0.020], [-0.325, 0.022], [-0.235, 0.030]]]).astype(f32)
 def ouverture(xy): return poly(xy, OUV)
@@ -85,7 +97,7 @@ def cheveux(p):
     a = np.arctan2(p[..., 0], -p[..., 2]); u = np.clip((0.26 - p[..., 1]) / 0.40, 0, 1) * np.clip((0.12 - p[..., 2]) / 0.16, 0, 1); d = d + 0.0150 * u * np.sin(a * 11 + 1.4 * np.sin(p[..., 1] * 9.0 + a * 2))
     d = smax(d, -0.315 - p[..., 1], 0.05); d = meches(p, d)
     creux = np.maximum(ouverture(p[..., :2]), np.where(p[..., 1] > -0.09, 0.02, 0.075) - p[..., 2]); d = smax(d, -creux, 0.012)
-    return smax(d, -(ell(m, OREILLE, (0.134, 0.125, 0.105))), 0.012)
+    d = smax(d, -(ell(m, OREILLE, (0.134, 0.125, 0.105))), 0.012); return d + 0.016 * np.clip(-(visage(p) + 0.001) / 0.007, 0, 1)  # sous la peau, les cheveux s'enfoncent : rien ne perce
 def colle(p, region, bas, haut, k=0.010): d = crane(p); return smax(np.maximum(d - haut, bas - d), np.maximum(region, 0.04 - p[..., 2]), k)
 def cont(n): return lambda p: poly(p[..., :2], TR[n])
 def deux_(a, b): return lambda p: np.where(p[..., 0] < 0.03, poly(p[..., :2], TR[a]), poly(p[..., :2], TR[b]))
@@ -96,7 +108,12 @@ def paupiere(p): return colle(p, np.abs(r_oeil(p)) - 0.0052, -0.02, 0.012, 0.004
 def sourcil(p):  # épais, en relief, la pointe dépasse du visage
     d = crane(p); d2 = np.maximum(d, p[..., 2] * 0 - 9); z = np.maximum(d2 - 0.066, -0.02 - d2); return smax(z, np.maximum(r_sour(p) - 0.002, 0.06 - p[..., 2]), 0.018)
 def sourcil_trait(p): d = crane(p); return smax(np.maximum(d - 0.056, -0.02 - d), np.maximum(r_sour(p) - 0.0085, 0.05 - p[..., 2]), 0.004)
-def ligne_nez(p): d = visage(p); return smax(np.maximum(d - 0.005, -0.012 - d), np.maximum(trait(p[..., :2], TR['nez'], [0.002, 0.004, 0.0050, 0.0050, 0.0050, 0.0050, 0.0050, 0.0050, 0.0045, 0.002]), 0.2 - p[..., 2]), 0.003)
+def _courbe():  # le trait du nez tracé sur KOBE, posé sur le flanc du nez
+    t = np.linspace(0, 1, len(TR['nez'])); u = np.linspace(0, 1, 28); xy = np.stack([np.interp(u, t, [q[k] for q in TR['nez']]) for k in (0, 1)], -1); w = np.array([1, 3, 4, 3, 1]) / 12; xy = np.stack([np.convolve(np.pad(xy[:, k], 2, mode='edge'), w, 'valid') for k in (0, 1)], -1); z = np.array([max(devant(visage, a), 0.345) for a in xy]); z = np.convolve(np.pad(z, 2, mode='edge'), w, 'valid'); return np.c_[xy, z + 0.0005].astype(f32)
+C_NEZ = _courbe(); W_NEZ = 0.0050 * np.clip(np.minimum(np.linspace(0, 1, 28) * 5, (1 - np.linspace(0, 1, 28)) * 5) + .3, 0, 1)
+def ligne_nez(p): return tube3(p, C_NEZ, W_NEZ)
+def dessous_nez(p):  # la petite encoche sous le nez, visible de côté
+    m = p.copy(); m[..., 0] = np.abs(p[..., 0] - 0.046); return tube3(m, np.array([(0.012, -0.249, 0.380), (0.028, -0.2505, 0.362), (0.034, -0.249, 0.336)], f32), [0.003, 0.0046, 0.003])
 r_lev = cont('levre')
 def bouche_sourire(p): return colle(p, np.maximum(np.abs(r_lev(p) - 0.003) - 0.0052, -9), -0.01, 0.010, 0.004)
 def levre(p): return colle(p, r_lev(p) - 0.004, -0.01, 0.0065, 0.004)
@@ -206,6 +223,8 @@ def mailler(f, lo, hi, pas, cible):
     for i in range(0, n[0], 24): g = np.stack(np.meshgrid(ax[0][i:i + 24], ax[1], ax[2], indexing='ij'), -1); V[i:i + 24] = f(g)
     if V.min() > 0: raise ValueError('volume vide ' + getattr(f, '__qualname__', '?') + ' ' + str(V.min()))
     v, t, _, _ = marching_cubes(V, 0.0); v = v * pas + lo; t = t[:, ::-1]
+    _, co = connected_components(coo_matrix((np.ones(len(t) * 2), (np.r_[t[:, 0], t[:, 1]], np.r_[t[:, 1], t[:, 2]])), shape=(len(v),) * 2), directed=False); co = co[t[:, 0]]; nb = np.bincount(co); ok = nb[co] >= 80  # pas de miettes
+    if ok.any() and not ok.all(): t = t[ok]; u, i = np.unique(t, return_inverse=True); v = v[u]; t = i.reshape(-1, 3)
     if len(t) > cible: v, t = fast_simplification.simplify(v.astype(f32), t.astype(np.int32), target_count=cible, agg=4)
     e = pas * 0.6; v = v.astype(f32); g = np.stack([f(v + np.eye(3, dtype=f32)[k] * e) - f(v - np.eye(3, dtype=f32)[k] * e) for k in range(3)], -1); g /= np.maximum(L(g), 1e-9)[:, None]
     a, b, c = v[t[:, 0]], v[t[:, 1]], v[t[:, 2]]; nf = np.cross(b - a, c - a)
@@ -259,11 +278,11 @@ bo = ((-0.32, -0.01, -0.2), (0.32, yCh + 0.03, 0.24)); gz = ((-MA[0] - 0.03, FA[
 q = float(os.environ.get('Q', 1))
 # nom, couleur, volume, boîte, pas, triangles, poids
 PIECES = [
- ('peau', '#f7c08c', lh(visage), (T_lo, T_hi), 0.0062, 8000, tete), ('cheveux', '#4c2a0a', lh(cheveux), (T_lo - np.array([0.05, 0.05, 0.04]), T_hi + np.array([0.05, 0.02, 0.02])), 0.0056, 15000, tete),
+ ('peau', '#f7c08c', lh(visage), (T_lo, T_hi + np.array([0, 0, 0.03])), 0.0050, 9500, tete), ('cheveux', '#4c2a0a', lh(cheveux), (T_lo - np.array([0.05, 0.05, 0.04]), T_hi + np.array([0.05, 0.02, 0.02])), 0.0056, 15000, tete),
  ('oeil', '#ffffff', lh(blanc), zone(-0.40, -0.25, 0.03, 0.42, 0.05, 0.4), 0.0036, 3200, tete), ('noir', '#120d10', lh(pupille), zone(-0.28, -0.25, 0.1, 0.32, 0.02, 0.42), 0.0034, 3000, tete),
  ('noir', '#120d10', lh(paupiere), zone(-0.40, -0.25, 0.03, 0.42, 0.05, 0.4), 0.0028, 4600, tete), ('sourcil', '#1d0c04', lh(sourcil), zone(-0.50, -0.14, 0.03, 0.52, 0.14, 0.47), 0.0040, 5000, tete),
  ('noir', '#120d10', lh(sourcil_trait), zone(-0.50, -0.15, 0.02, 0.53, 0.15, 0.47), 0.0038, 4000, tete),
- ('noir', '#120d10', lh(ligne_nez), zone(0.0, -0.28, 0.2, 0.12, -0.04, 0.45), 0.0022, 1200, tete), ('boucle', '#9cc2ff', lh(boucle), zone(-0.46, -0.46, 0.05, 0.46, -0.22, 0.20), 0.0040, 2600, tete),
+ ('trait_nez', '#120d10', lh(ligne_nez), zone(0.0, -0.28, 0.25, 0.12, -0.04, 0.46), 0.0020, 900, tete), ('noir', '#120d10', lh(dessous_nez), zone(-0.01, -0.275, 0.28, 0.105, -0.225, 0.43), 0.0020, 700, tete), ('boucle', '#9cc2ff', lh(boucle), zone(-0.46, -0.46, 0.05, 0.46, -0.22, 0.20), 0.0040, 2600, tete),
  ('noir@sourire', '#120d10', lh(bouche_sourire), zone(-0.06, -0.35, 0.15, 0.14, -0.24, 0.42), 0.0022, 1400, tete), ('levre@sourire', '#8f2036', lh(levre), zone(-0.06, -0.35, 0.15, 0.14, -0.24, 0.42), 0.0024, 700, tete),
  ('gorge@cri', '#4a0d16', lh(cri), zone(-0.14, -0.40, 0.10, 0.18, -0.22, 0.42), 0.0036, 900, tete), ('oeil@cri', '#ffffff', lh(cri_dents), zone(-0.14, -0.34, 0.10, 0.18, -0.22, 0.42), 0.0030, 700, tete), ('langue@cri', '#ff5a78', lh(cri_langue), zone(-0.12, -0.42, 0.08, 0.16, -0.24, 0.42), 0.0030, 500, tete),
  ('combi', '#262a40', combi, ((-MA[0] - 0.05, 0.06, -0.2), (MA[0] + 0.05, CO[1] + 0.12, 0.2)), 0.0062, 6000, w_combi), ('peau', '#f7c08c', peau_cou, ((-0.1, CO[1] - 0.12, -0.12), (0.1, P['Head'][1] + 0.1, 0.12)), 0.0066, 500, lambda v: (poids(v, ['Spine2', 'Neck'], 6), ['Spine2', 'Neck'])),
@@ -310,7 +329,7 @@ if __name__ == '__main__':
     # danses : rotations compactées, déplacement des hanches remis à l'échelle
     def lire(i):
         a = J['accessors'][i]; bv = J['bufferViews'][a['bufferView']]; o = bv.get('byteOffset', 0) + a.get('byteOffset', 0); k = {'SCALAR': 1, 'VEC3': 3, 'VEC4': 4}[a['type']]; assert a['componentType'] == 5126; return np.frombuffer(BIN, f32, a['count'] * k, o).reshape(a['count'], k).copy()
-    anims = []; temps = {}
+    anims = []; temps = {}; DV = np.load(os.path.join(ICI, 'danses_vraies.npz')); VRAIES = list(dict.fromkeys(k.split('/')[0] for k in DV.files))
     for an in J['animations']:
         ch = []; sa = []
         for c in an['channels']:
@@ -322,7 +341,21 @@ if __name__ == '__main__':
                 oi = ajoute(x, 5126, 'VEC3')
             else: oi = ajoute(np.round(x * 32767).astype(np.int16), 5122, 'VEC4', True)
             sa.append({'input': temps[s['input']], 'output': oi, 'interpolation': s.get('interpolation', 'LINEAR')}); ch.append({'sampler': len(sa) - 1, 'target': {'node': nd, 'path': pa}})
-        anims.append({'name': an['name'], 'samplers': sa, 'channels': ch})
+        if an['name'] not in VRAIES: anims.append({'name': an['name'], 'samplers': sa, 'channels': ch})
+    for nm in VRAIES:  # Dougie, Jerk, Reject, C-Walk : écrits par danses.py, déjà à la taille du personnage, bouclés
+        ch = []; sa = []; h = DV[nm + '/pos']; m = len(h); tour = np.r_[np.arange(m), 0]; tt = ajoute((np.arange(m + 1) / 30).astype(f32), 5126, 'SCALAR', mm=True)
+        for k in DV.files:
+            if not k.startswith(nm + '/'): continue
+            os_ = k.split('/')[1]; x = DV[k][tour]
+            if os_.startswith('pos'): oi, nd, pa = ajoute(x.astype(f32), 5126, 'VEC3'), ID[os_[4:] or 'Hips'], 'translation'
+            else:
+                x = x.copy(); 
+                if (x[-1].astype(int) @ x[-2].astype(int)) < 0: x[-1] = -x[-1]
+                if np.abs(x.astype(int) - x[0]).max() < 40: x = x[[0, -1]]; ti = ajoute(np.array([0, m / 30], f32), 5126, 'SCALAR', mm=True) if (nm, 'court') not in temps else temps[(nm, 'court')]; temps[(nm, 'court')] = ti
+                else: ti = tt
+                oi, nd, pa = ajoute(x, 5122, 'VEC4', True), ID[os_], 'rotation'
+            sa.append({'input': tt if pa == 'translation' else ti, 'output': oi, 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sa) - 1, 'target': {'node': nd, 'path': pa}})
+        anims.append({'name': nm, 'samplers': sa, 'channels': ch})
     while len(out) % 4: out.append(0)
     gl = {'asset': {'version': '2.0', 'generator': 'sculpte.py'}, 'scene': 0, 'scenes': [{'nodes': [46]}], 'nodes': nodes, 'meshes': meshes, 'materials': mats, 'skins': [{'joints': list(range(46)), 'inverseBindMatrices': ib, 'skeleton': 45}], 'animations': anims, 'accessors': AC, 'bufferViews': BV, 'buffers': [{'byteLength': len(out)}]}
     js = json.dumps(gl, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)

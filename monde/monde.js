@@ -22,9 +22,11 @@ const COIN = { accueil: new T.Vector3(0, 0, 5.2), pouvoirs: new T.Vector3(0, 0, 
 // ---------- personnage ----------
 const perso = new T.Group(), pivot = new T.Group(), cale = new T.Group(); S.add(perso); perso.position.copy(LIEUX[0].p); pivot.position.y = 0.8; cale.position.y = -0.8; pivot.add(cale); perso.add(pivot); pivot.visible = false;
 const P = perso.position; let mixer = null, clips = {}, courant = null, heros = null, K = null, tissus = null; const vent = new T.Vector3();
-const DANSES = ['griddy', 'flow', 'shuffle', 'floss', 'sturdy', 'woah', 'plus3', 'jerk', 'charleston', 'orange', 'scuba', 'moulin'];
-const NOMS = { griddy: 'Griddy', flow: 'Flow', shuffle: 'Shuffle', plus3: '+3', floss: 'Floss', sturdy: 'Sturdy', woah: 'Woah', jerk: 'Jerk', charleston: 'Charleston', orange: 'Orange', scuba: 'Scuba', moulin: 'Moulin' };
+const DANSES = ['cwalk', 'jerk', 'reject', 'dougie', 'sturdy', 'griddy', 'flow', 'shuffle', 'floss', 'woah', 'plus3', 'charleston', 'headbang', 'mosh', 'epaules', 'scuba', 'orange', 'moulin'];
+const NOMS = { cwalk: 'C-Walk', dougie: 'Dougie', reject: 'Reject', headbang: 'Headbang', mosh: 'Mosh', epaules: 'Épaules', griddy: 'Griddy', flow: 'Flow', shuffle: 'Shuffle', plus3: '+3', floss: 'Floss', sturdy: 'Sturdy', woah: 'Woah', jerk: 'Jerk', charleston: 'Charleston', orange: 'Orange', scuba: 'Scuba', moulin: 'Moulin' };
 const jouer = (n, f = 0.2) => { const a = clips[n]; if (!a || a === courant) return; a.reset().setEffectiveWeight(1).fadeIn(f).play(); courant?.fadeOut(f); courant = a; };
+// une danse se joue toujours jusqu'au bout de sa phrase : une ou plusieurs boucles entières
+const phrase = (n) => { const d = clips[n]?.getClip().duration || 5.6; return Math.max(1, Math.round(5.6 / d)) * d - 0.2; };
 const repos = () => jouer('nod', 0.25), visage = (n) => heros?.visage(n);
 const charge = $('#monde-charge');
 async function venir() {
@@ -171,7 +173,7 @@ function ouvrir(m, garde = auClavier()) {
 }
 function voyager(k, net) { if (trajet || mode !== 'menu') return; const garde = auClavier(); lieu = net ? k : voisin(k); menu = 'explorer'; boite.dataset.menu = menu; vuGeste = true; orbite = 0; aller(LIEUX[lieu].p, LIEUX[lieu].face, () => { remplir(garde); montrer(); }); points.querySelectorAll('button').forEach((b, i) => { if (i === lieu) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }); }
 LIEUX.forEach((l, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', l.nom); b.onclick = () => { reveil(); if (i !== lieu) voyager(i, true); }; points.append(b); });
-bRetour.onclick = () => { reveil(); ouvrir('accueil', document.activeElement === bRetour && bRetour.matches(':focus-visible')); }; bSuite.onclick = () => { reveil(); pageDanse = 1 - pageDanse; remplir(); danser(DANSES[pageDanse * 6]); };
+bRetour.onclick = () => { reveil(); ouvrir('accueil', document.activeElement === bRetour && bRetour.matches(':focus-visible')); }; bSuite.onclick = () => { reveil(); pageDanse = (pageDanse + 1) % Math.ceil(DANSES.length / 6); remplir(); danser(DANSES[pageDanse * 6]); };
 const danser = (n) => { if (!mixer || seq || tb >= 0 || trajet) return; acte = null; K.pose(null, 9); tPose = 0; aura.but = auraOn ? 0.6 : 0; danse = n || DANSES[iDanse++ % DANSES.length]; tDanse = 0; jouer(danse); if (mode === 'jeu') dire(NOMS[danse] || danse); };
 
 // ---------- partie libre ----------
@@ -259,7 +261,7 @@ function majMenu(dt) {
   if (!acte) {
     cap += angle(cap, face() + (survol && !survol.x.voir ? survol.cote * 0.32 : 0) + (danse ? 0 : orbite * 0.5)) * Math.min(1, dt * 7);
     // laissé tranquille, il s'occupe : il hoche la tête, danse, puis fait monter son aura
-    if (danse) { tDanse += dt; if (tDanse > (menu === 'danses' ? 1e9 : 5.6) && !survol) { danse = null; tVie = 0; tour++; } } else if (!survol && !calme) { tVie += dt; if (tVie > 6.5 && tb < 0 && !lancer) { if (tour % 3 === 2 && menu !== 'explorer') { tour++; POUVOIRS.transfo(); } else danser(); } }
+    if (danse) { tDanse += dt; if (tDanse > (menu === 'danses' ? 1e9 : phrase(danse)) && !survol) { danse = null; tVie = 0; tour++; } } else if (!survol && !calme) { tVie += dt; if (tVie > 6.5 && tb < 0 && !lancer) { if (tour % 3 === 2 && menu !== 'explorer') { tour++; POUVOIRS.transfo(); } else danser(); } }
   } else if (P.y < 0.1 && !lancer && !(tb >= 0) && tPose <= 0 && !acte.dos) cap += angle(cap, rig.a) * Math.min(1, dt * 7);
   if (danse) jouer(danse, 0.25); else repos();
 }
@@ -275,7 +277,7 @@ function majJeu(dt) {
   }
   const penche = air && vit > 3 ? borne((vit - 3) / 7) * 1.12 : 0; pivot.rotation.x += (penche - pivot.rotation.x) * Math.min(1, dt * 6); if (air && tPose <= 0 && tb < 0 && !lancer) { K.pose(penche > 0.35 ? 'fonce' : 'plane', 7); enVol = true; } else if (enVol && !air) { enVol = false; if (tPose <= 0) K.pose(null, 9); }
   if (sol) { const k = toucheSous(P.x, P.z); if (k !== dernier) { dernier = k; if (k >= 0) { touches[k].e = 1; note(k % 15); } } }
-  if (danse) { tDanse += dt; if (tDanse > 6) danse = null; }
+  if (danse) { tDanse += dt; if (tDanse > phrase(danse)) danse = null; }
   if (mixer) { if (danse) jouer(danse); else if (!sol) jouer('hype', 0.12); else if (vit > 4.2) { jouer('course', 0.15); clips.course.timeScale = vit / 5.4; } else if (vit > 0.5) { jouer('jog', 0.15); clips.jog.timeScale = borne(vit / 3.2, 0.6, 1.4); } else repos(); }
 }
 let avant = performance.now(), lent = 0, nImg = 0, pret = false;
