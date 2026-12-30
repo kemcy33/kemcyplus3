@@ -30,9 +30,9 @@ Commandes : cliquer un choix, faire défiler (molette, glisser vers le haut, fl�
 
 ## Le combat final
 
-Trois notes ramassées dans la partie libre (`OBJECTIF`) lancent le combat contre Moins Trois (`defier()` dans `monde/monde.js`). Le joueur a cinq cœurs (`VIES`). Le boss a trois phases, à 100, 67 et 34 % de sa vie ; il prend plus de dégâts quand sa gueule reste ouverte (« Frappe ! »). Un cœur tombe à chaque changement de phase, et une fois par phase quand il n'en reste que deux au joueur. Quitter le combat remet les notes en place.
+Trois notes ramassées dans la partie libre (`OBJECTIF`) lancent le combat contre Moins Trois (`defier()` dans `monde/monde.js`). Le joueur a cinq cœurs (`VIES`). Le boss a trois phases, à 100, 67 et 34 % de sa vie ; il prend plus de dégâts quand sa gueule reste ouverte (« Frappe ! »). Un cœur tombe à chaque changement de phase, et une fois par phase quand il n'en reste que deux au joueur : à trois mètres devant lui (`tomber()`), et il vient tout seul quand on passe à côté. Quitter le combat remet les notes en place.
 
-Les attaques sont dans `boss.js` : `poing`, `notes`, `balai`, `pluie`, `saut`, `rayon`, et `crochet` contre un joueur en vol. Entre deux attaques il attend un peu (`fin`), et `vite` règle sa vitesse par phase.
+Les attaques sont dans `boss.js` : `poing`, `notes`, `balai`, `pluie`, `saut`, et `crochet` contre un joueur en vol. Entre deux attaques il attend un peu (`fin`), et `vite` règle sa vitesse par phase.
 
 Three.js 0.170.0 est hébergé dans `assets/three/` (licence MIT). `partage.jpg` est l'image qui s'affiche quand on partage le lien.
 `node tools/build.mjs` prévient si `monde/perso.glb` manque : ne pas publier sans lui.
