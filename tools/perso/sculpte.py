@@ -124,7 +124,7 @@ def main(m):
         a, b, c = (P[f'LeftHand{k}{i}'] for i in '123'); e = c + (c - b) * 0.95; d = smin(d, cone(m, a - [0.012, 0, 0], b, 0.027, 0.026), 0.016); d = smin(d, cone(m, b, e, 0.026, 0.022), 0.012)
     a, b, c = (P[f'LeftHandThumb{i}'] for i in '123'); d = smin(d, cone(m, a, b, 0.029, 0.027), 0.025); return smin(d, cone(m, b, c + (c - b) * 0.8, 0.027, 0.023), 0.014)
 
-# armure +3 : plastron rayé comme le maillot de KOBE, épaulière piano, épaulière ballon, bottes montantes
+# armure +3 : plastron rayé comme le maillot de KOBE, épaulière piano, épaulière à lames, bottes montantes
 def plast(p): return torse(p) - 0.024
 def bord_pl(p):  # négatif dans la découpe du plastron
     m = miroir(p); x = m[..., 0]; bas_ = (yB - 0.035 + 0.10 * np.maximum(x - 0.02, 0) * 1.0) - p[..., 1]; haut = p[..., 1] - (S2[1] + 0.112 - 0.5 * np.maximum(0.105 - x, 0) * np.where(p[..., 2] > -0.02, 1.0, 0.25))
@@ -161,9 +161,10 @@ def ep_noires(p):
 def ep_fentes(p):
     q, d = dome(p, 1, RP, 0.0085); v, a, h = az(q); f = np.abs(a - np.floor(a / PAS + 0.5) * PAS); ray = np.sqrt(v[..., 0] ** 2 + v[..., 2] ** 2); return smax(d, np.maximum(np.maximum(f * ray - 0.0022, (h - 1.25) * 0.09), coupe_ep(q) + 0.004), 0.002)
 RB = (0.106, 0.100, 0.106)
-def ep_ballon(p): q, d = dome(p, -1, RB, 0.006); return smax(d, coupe_ep(q), 0.012)
-def ep_lignes(p):
-    q, d = dome(p, -1, RB, 0.0095); v = q - CE.astype(f32); r = np.minimum(np.abs(v[..., 2]) - 0.0042, np.abs(v[..., 0] - 0.018) - 0.0042); r = np.minimum(r, np.abs(np.sqrt((v[..., 0] - 0.02) ** 2 + (np.abs(v[..., 2]) - 0.135) ** 2) - 0.075) - 0.0042); return smax(d, np.maximum(r, coupe_ep(q) + 0.003), 0.002)
+def ep_lisse(p): q, d = dome(p, -1, RB, 0.006); return smax(d, coupe_ep(q), 0.012)
+def ep_nervures(p):  # trois bandes en relief, comme des lames superposées
+    q, d = dome(p, -1, RB, 0.017); v = q - CE.astype(f32); h = np.arctan2(v[..., 1] / RB[1], np.sqrt((v[..., 0] / RB[0]) ** 2 + (v[..., 2] / RB[2]) ** 2)); r = np.minimum(np.minimum(np.abs(h - 0.22), np.abs(h - 0.60)), np.abs(h - 0.98)) - 0.085; return smax(d, np.maximum(r * 0.095, coupe_ep(q) + 0.010), 0.006)
+def ep_gemme(p): q = p.copy(); q[..., 0] = -q[..., 0]; return ell(q, CE + np.array([0.004, RB[1] + 0.002, 0.0]), (0.026, 0.014, 0.026))
 def ep_lisere(p):
     s = np.where(p[..., 0] > 0, 1, -1); q = p.copy(); q[..., 0] = np.abs(q[..., 0]); d = np.where(p[..., 0] > 0, ell(q, CE, RP), ell(q, CE, RB)); return smax(np.maximum(d - 0.013, -0.018 - d), np.abs(coupe_ep(q) + 0.003) - 0.009, 0.007)
 def gant(m):
@@ -254,7 +255,7 @@ PIECES = [
  ('plastron', '#1d2f8f', cote(genou), ((-0.32, LE[1] - 0.1, -0.06), (0.32, LE[1] + 0.12, 0.13)), 0.0050, 2200, gn), ('vert', '#22c767', cote(genou_bord), ((-0.32, LE[1] - 0.1, -0.06), (0.32, LE[1] + 0.12, 0.13)), 0.0042, 2000, gn), ('raie', '#8fc4ff', cote(genou_gem), ((-0.32, LE[1] - 0.06, 0.0), (0.32, LE[1] + 0.08, 0.13)), 0.0038, 900, gn), ('vert', '#22c767', cote(bande), ((-0.34, 0.25, -0.1), (0.34, UL[1] + 0.05, 0.1)), 0.0040, 2600, jm),
  ('noir', '#120d10', lh(encre_boucles), zone(-0.30, 0.04, 0.2, 0.30, 0.15, 0.46), 0.0024, 2600, tete),
  ('tissu', '#159a4e', pans, ((-0.24, HI[1] - 0.27, -0.21), (0.24, HI[1] + 0.03, 0.2)), 0.0050, 5000, w_pans),
- ('ivoire', '#fbf8f0', ep_piano, ez, 0.0046, 3200, ep), ('noir', '#120d10', ep_noires, ez, 0.0038, 2200, ep), ('noir', '#120d10', ep_fentes, ez, 0.0030, 2600, ep), ('ballon', '#ff7f32', ep_ballon, ez, 0.0046, 3200, ep), ('noir', '#120d10', ep_lignes, ez, 0.0030, 3400, ep), ('vert', '#22c767', ep_lisere, ez, 0.0040, 3000, ep),
+ ('ivoire', '#fbf8f0', ep_piano, ez, 0.0046, 3200, ep), ('noir', '#120d10', ep_noires, ez, 0.0038, 2200, ep), ('noir', '#120d10', ep_fentes, ez, 0.0030, 2600, ep), ('plastron', '#1d2f8f', ep_lisse, ez, 0.0046, 3200, ep), ('raie', '#8fc4ff', ep_nervures, ez, 0.0036, 3400, ep), ('lueur', '#7dffa6', ep_gemme, ez, 0.0032, 500, ep), ('vert', '#22c767', ep_lisere, ez, 0.0040, 3000, ep),
  ('plastron', '#1d2f8f', cote(gant), gz, 0.0046, 3600, ab), ('vert', '#22c767', cote(gant_bord), gz, 0.0044, 1800, ab), ('raie', '#8fc4ff', cote(gant_plaque), gz, 0.0044, 1800, ab), ('lueur', '#7dffa6', cote(gant_gemme), gz, 0.0040, 500, ab),
  ('plastron', '#1d2f8f', cote(botte), bo, 0.0052, 6000, bt), ('ceinture', '#ff7f32', cote(semelle), bo, 0.0048, 3000, bt), ('raie', '#8fc4ff', cote(botte_bout), bo, 0.0046, 2400, bt), ('vert', '#22c767', cote(botte_bord), bo, 0.0048, 2000, bt), ('ivoire', '#fbf8f0', cote(lacets), bo, 0.0036, 2600, bt),
 ]
@@ -262,7 +263,7 @@ if __name__ == '__main__':
     import time; t0 = time.time(); G = {}
     for nm, col, f, (lo, hi), pas, cible, w in PIECES:
         if ('ep_piano' in getattr(f, '__name__', '')) or f in (ep_noires, ep_fentes): lo = np.array(lo); lo[0] = 0.02
-        if f in (ep_ballon, ep_lignes): hi = np.array(hi); hi[0] = -0.02
+        if f in (ep_lisse, ep_nervures, ep_gemme): hi = np.array(hi); hi[0] = -0.02
         v, g, t = mailler(f, lo, hi, pas / q, int(cible)); W, o = w(v.astype(float)); W = np.asarray(W)
         id_ = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, id_, 1); k = id_.shape[1]
         if k < 4: id_ = np.pad(id_, ((0, 0), (0, 4 - k))); ww = np.pad(ww, ((0, 0), (0, 4 - k)))

@@ -3,13 +3,13 @@ import * as T from 'three';
 
 const degrade = (() => { const t = new T.DataTexture(new Uint8Array([118, 118, 178, 255, 255, 255]), 6, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
 export const uAura = { value: 0 };
-const TRAIT = { peau: 1, cheveux: 1, combi: 1, plastron: 1, ivoire: 0.9, ballon: 0.9, tissu: 0.9, ceinture: 0.8, boucle: 0.7, vert: 0.5, acier: 0.5 };
-const LISSE = { ivoire: 0.3, ballon: 0.35, acier: 0.5, boucle: 1, vert: 0.4 };
+const TRAIT = { peau: 1, cheveux: 1, combi: 1, plastron: 1, ivoire: 0.9, tissu: 0.9, ceinture: 0.8, boucle: 0.7, vert: 0.5, acier: 0.5 };
+const LISSE = { ivoire: 0.3, acier: 0.5, boucle: 1, vert: 0.4 };
 
 export function habiller(racine) {
   const encre = [], vis = { sourire: [], cri: [] }, objets = []; racine.traverse((o) => { if (o.isMesh) objets.push(o); });
   for (const o of objets) {
-    const [nom, face] = o.name.split('@'), c = o.material.color.clone(); o.castShadow = /^(peau|cheveux|combi|plastron|tissu|ivoire|ballon)$/.test(nom); o.receiveShadow = false; o.frustumCulled = false;
+    const [nom, face] = o.name.split('@'), c = o.material.color.clone(); o.castShadow = /^(peau|cheveux|combi|plastron|tissu|ivoire)$/.test(nom); o.receiveShadow = false; o.frustumCulled = false;
     if (nom === 'lueur') o.material = new T.MeshBasicMaterial({ color: '#8dffb0' });
     else {
       const m = new T.MeshToonMaterial({ color: c, gradientMap: degrade, emissive: c, emissiveIntensity: 0.34 }), k = LISSE[nom] || 0;
@@ -45,12 +45,16 @@ const POSES = {
   lance: { L: { Arm: v(0.42, 0.10, 0.90), ForeArm: v(-0.05, 0.05, 1), UpLeg: v(0.30, -0.72, 0.62), Leg: v(0.05, -0.97, -0.26) }, R: { Arm: v(-0.42, 0.10, 0.90), ForeArm: v(0.05, 0.05, 1), UpLeg: v(-0.26, -0.86, -0.44), Leg: v(-0.08, -0.86, -0.50) }, dos: 0.28, tete: 0.02, poing: 0 },
   rafale: { L: { Arm: v(0.75, -0.55, -0.40), ForeArm: v(0.30, 0.25, 0.90), UpLeg: v(0.34, -0.86, 0.36), Leg: v(0.08, -0.97, -0.20) }, R: { Arm: v(-0.30, 0.02, 0.95), ForeArm: v(0.02, 0.06, 1), UpLeg: v(-0.32, -0.92, -0.20), Leg: v(-0.08, -0.95, -0.30) }, dos: 0.10, tete: 0, poing: 0 },
   fier: { L: { Arm: v(0.84, -0.50, -0.20), ForeArm: v(-0.50, -0.72, 0.46), UpLeg: v(0.26, -0.96, 0.02), Leg: v(0.10, -0.99, -0.02) }, dos: -0.05, tete: 0.03, poing: 1 },
+  // il présente un choix : le bras du côté montré se tend, l'autre poing reste sur la hanche
+  montre: { L: { Arm: v(0.95, 0.10, 0.34), ForeArm: v(0.93, 0.34, 0.18), UpLeg: v(0.28, -0.95, 0.06), Leg: v(0.10, -0.99, -0.02) }, R: { Arm: v(-0.84, -0.50, -0.20), ForeArm: v(0.50, -0.72, 0.46), UpLeg: v(-0.22, -0.97, 0.02), Leg: v(-0.08, -0.99, -0.02) }, dos: -0.04, tete: 0, poing: 0 },
   plane: { L: { Arm: v(0.72, -0.66, -0.20), ForeArm: v(0.50, -0.80, 0.32), UpLeg: v(0.16, -0.90, 0.40), Leg: v(0.04, -0.72, -0.70) }, R: { Arm: v(-0.72, -0.66, -0.20), ForeArm: v(-0.50, -0.80, 0.32), UpLeg: v(-0.12, -0.99, 0), Leg: v(-0.04, -0.98, -0.18) }, dos: 0, tete: 0, poing: 1, libre: 1 },
   fonce: { L: { Arm: v(0.42, -0.90, -0.12), ForeArm: v(0.30, -0.95, -0.06), UpLeg: v(0.10, -0.98, 0.10), Leg: v(0.02, -0.99, -0.14) }, R: { Arm: v(-0.35, 0.90, 0.40), ForeArm: v(-0.02, 0.98, 0.18), UpLeg: v(-0.10, -0.99, 0), Leg: v(-0.02, -0.97, -0.24) }, dos: 0, tete: -0.85, poing: 1, libre: 1 },
 };
-for (const p of Object.values(POSES)) if (!p.R) p.R = Object.fromEntries(Object.entries(p.L).map(([k, d]) => [k, new T.Vector3(-d.x, d.y, d.z)]));
+const miroir = (m) => Object.fromEntries(Object.entries(m).map(([k, d]) => [k, new T.Vector3(-d.x, d.y, d.z)]));
+POSES.montreG = { ...POSES.montre, L: miroir(POSES.montre.R), R: miroir(POSES.montre.L) };
+for (const p of Object.values(POSES)) if (!p.R) p.R = miroir(p.L);
 const ENF = { Arm: 'ForeArm', ForeArm: 'Hand', UpLeg: 'Leg', Leg: 'Foot', Foot: 'ToeBase' }, PIED = v(0, -0.66, 0.75);
-const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), qp = new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vd = new T.Vector3(), ID = new T.Quaternion(), EX = new T.Vector3(1, 0, 0);
+const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), qp = new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vd = new T.Vector3(), ID = new T.Quaternion(), EX = new T.Vector3(1, 0, 0), EY = new T.Vector3(0, 1, 0);
 export class Squelette {
   constructor(racine) {
     this.r = racine; this.os = {}; racine.traverse((o) => { if (/^mixamorig/.test(o.name)) this.os[o.name.replace(/^mixamorig:?/, '')] = o; });
@@ -61,6 +65,9 @@ export class Squelette {
   saisirPoing() { this.doigts.forEach((k) => { this.ferme[k] = this.os[k].quaternion.clone(); }); }
   pose(n, vit = 8, net = false) { this.but = n; this.vit = vit; if (net) { this.w = {}; if (n) this.w[n] = 1; } }
   viser(n, dir, w) { const b = this.os[n], e = this.os[n.replace(/(Left|Right)(\w+)/, (_, c, k) => c + ENF[k])]; b.updateWorldMatrix(true, false); e.updateWorldMatrix(false, false); va.setFromMatrixPosition(b.matrixWorld); vb.setFromMatrixPosition(e.matrixWorld).sub(va).normalize(); qa.setFromUnitVectors(vb, dir); b.getWorldQuaternion(qb); b.parent.getWorldQuaternion(qc).invert(); qa.multiply(qb).premultiply(qc); b.quaternion.slerp(qa, w); }
+  // la tête suit le regard du visiteur, par-dessus l'animation en cours
+  regard(y, p) { for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) this.os[n].quaternion.multiply(qa.setFromAxisAngle(EY, y * k)).multiply(qb.setFromAxisAngle(EX, p * k)); }
+  main(c, o) { return o.setFromMatrixPosition(this.os[c + 'Hand'].matrixWorld); }
   appliquer(dt) {
     const k = 1 - Math.exp(-dt * this.vit); if (this.but && !this.w[this.but]) this.w[this.but] = 0; let act = false, libre = 0;
     for (const n of Object.keys(this.w)) { this.w[n] += ((n === this.but ? 1 : 0) - this.w[n]) * k; if (n !== this.but && this.w[n] < 0.004) delete this.w[n]; else act = true; }
@@ -88,7 +95,7 @@ export class Aura {
   constructor(S, uT) {
     this.g = new T.Group(); S.add(this.g); this.f = 0; this.but = 0; const u = { uT, uF: { value: 0 } }; this.u = u;
     // flamme : langues montantes découpées en aplats, comme un dessin animé
-    const flamme = `float forme(vec2 p,float e){float H=(1.6+1.25*uF)*e;float y=(p.y+.10)/H;float k=n(vec2(p.x*2.6+7.*sign(p.x),p.y*1.15-uT*4.2));float k2=n(vec2(p.x*6.5,p.y*2.6-uT*7.5));
+    const flamme = `float forme(vec2 p,float e){float H=(1.6+1.25*uF)*e;float y=(p.y+.10)/H;float k=n(vec2(p.x*2.6+7.,p.y*1.15-uT*4.2));float k2=n(vec2(p.x*6.5,p.y*2.6-uT*7.5));
       float l=(.44+.34*uF)*e*pow(max(sin(3.1416*clamp(pow(clamp(y,0.,1.),.62),0.,1.)),0.),.72);l*=.70+.62*k+.20*k2;float pic=1.-smoothstep(.55,1.05,y+.42*(k-.5)+.18*(k2-.5)+abs(p.x)*.35/e);return min((l-abs(p.x))*3.2,pic*1.2-.12);}`;
     this.a = panneau(5, 5, flamme + `void main(){float a=forme(q,1.18),b=forme(q,.98),c=forme(q,.78);if(a<=0.||uF<.01)discard;vec3 k=vec3(.03,.62,.20);float o=.78;if(b>0.){k=vec3(.13,.95,.36);o=.80;}if(c>0.){k=vec3(.74,1.,.70);o=.50;}
       gl_FragColor=vec4(k,o*smoothstep(0.,.04,a)*min(1.,uF*3.));}`, u, 3);

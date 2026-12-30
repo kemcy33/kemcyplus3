@@ -2,7 +2,8 @@
   "_lisezmoi": "Seul fichier à modifier pour changer de single. Après modification : node tools/build.mjs. Voir docs/CHANGER-DE-SINGLE.md.",
   "site": {
     "url": "https://kemcy33.github.io/kemcyplus3/",
-    "lang": "fr"
+    "lang": "fr",
+    "share": { "src": "partage.jpg", "width": 1200, "height": 630, "alt": "Kemcy+3 en armure bleue, entouré d'une aura verte, dans son monde en 3D" }
   },
   "identity": {
     "name": "KEMCY",

@@ -64,59 +64,93 @@ ${Object.entries(brandPaths).map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 2
 <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z"/></symbol>
 </svg>`;
 
-// ---------- Premier écran jouable (sorties qui ont un champ "monde") ----------
-function mondeHtml(release, base, entete) {
-  const [primary, ...others] = release.listen;
-  const fiche = (r) => { const l = r.listen.find((x) => x.primary) || r.listen[0]; return { slug: r.slug, titre: r.title, date: [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · '), cover: smallest(r.cover, base), url: l.url }; };
-  const iles = release.monde.iles.map((s) => fiche(site.releases.find((r) => r.slug === s)));
-  const data = { perso: base + release.monde.perso, active: fiche(release), iles };
-  return `  <section class="monde" id="monde" aria-labelledby="release-title">
-    <img class="monde-secours" src="${src(release.cover, base)}" alt="${esc(release.cover.alt)}" width="${release.cover.width}" height="${release.cover.height}">
-    <canvas id="monde-toile" aria-hidden="true"></canvas>
-    ${entete}
-    <div class="monde-une">
-      <p class="monde-tag">Nouveau ${esc(release.kind.toLowerCase())}${release.date ? ` · <time datetime="${release.date}">${frLongDate(release.date)}</time>` : ''}</p>
-      <h2 class="release-title" id="release-title">${esc(release.title)}</h2>
-      <div class="listen" id="ecouter">
-        <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'featured', 'music')}>${icon(primary.platform)}Écouter sur ${PLATFORM_NAMES[primary.platform]}${go}</a>
-        <div class="listen-alt">
-${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.platform, release.slug, 'featured', 'music')}>${icon(l.platform)}${esc(l.label || PLATFORM_NAMES[l.platform])}</a>`).join('\n')}
-          <button class="btn" id="monde-jouer" type="button" disabled>${icon('play')}Jouer</button>
-        </div>
-      </div>
-    </div>
-    <p class="monde-charge" id="monde-charge" role="status" hidden></p>
-    <button class="monde-revoir" id="monde-revoir" type="button">Revoir l’arrivée</button>
-    <div id="monde-eclair" aria-hidden="true"></div>
+// ---------- Accueil : un seul écran 3D, aucun texte d'information (voir docs/MONDE-3D.md) ----------
+function accueil(release) {
+  const id = site.identity, nom = id.name + id.suffix, partage = site.site.share;
+  const description = `Le monde en 3D de ${nom} : ses pouvoirs, ses danses et ses îles.`;
+  const data = { perso: release.monde.perso, iles: release.monde.iles.map((slug) => ({ slug })) };
+  return `<!doctype html>
+<!-- Fichier généré par tools/build.mjs à partir de data/site.json : ne pas modifier à la main. -->
+<html lang="${esc(site.site.lang)}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(nom)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="theme-color" content="${esc(release.themeColor || '#a9c5f6')}">
+<link rel="canonical" href="${esc(site.site.url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(nom)}">
+<meta property="og:url" content="${esc(site.site.url)}">
+<meta property="og:title" content="${esc(nom)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:image" content="${esc(site.site.url + partage.src)}">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="${partage.width}">
+<meta property="og:image:height" content="${partage.height}">
+<meta property="og:image:alt" content="${esc(partage.alt)}">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="${esc(id.avatar.src)}" type="image/webp">
+<link rel="preload" href="assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="${esc(release.theme)}">
+<link rel="stylesheet" href="styles/monde.css">
+<script type="importmap">{"imports":{"three":"./assets/three/three.module.min.js","three/addons/":"./assets/three/addons/"}}</script>
+</head>
+<body>
+<main class="monde" id="monde">
+  <canvas id="monde-toile" aria-hidden="true"></canvas>
+  <svg id="monde-lien" aria-hidden="true"><path/><path/></svg>
+  <h1 class="monde-marque">${esc(nom)}</h1>
+  <button class="monde-son" type="button" id="monde-son" aria-pressed="true">Son</button>
+  <nav id="choix" aria-label="Choix autour du personnage"><ul></ul><ul></ul></nav>
+  <p id="monde-geste">Fais défiler : il s’envole</p>
+  <div id="monde-bas">
+    <div id="monde-points" role="group" aria-label="Lieux" hidden></div>
+    <button type="button" id="monde-retour" hidden>Retour</button>
+    <button type="button" id="monde-suite" hidden>Autres danses</button>
+  </div>
+  <p id="monde-charge" role="status">Chargement…</p>
+  <noscript><p class="monde-sans">Active JavaScript pour voir le monde de ${esc(nom)}, ou <a href="releases/${esc(release.folder)}/">écoute ${esc(release.title)}</a>.</p></noscript>
+  <div id="monde-eclair" aria-hidden="true"></div>
 
-    <div class="hud3">
-      <div class="hud3-haut">
-        <button type="button" id="monde-quitter">Quitter</button>
-        <p class="hud3-pts"><span id="monde-pts">0</span><small>record <b id="monde-record">0</b></small></p>
-        <p class="hud3-notes"><span id="monde-notes">0</span><small>notes</small></p>
-        <button type="button" id="monde-arrivee">Arrivée</button>
-        <button type="button" id="monde-son" aria-pressed="true">Son</button>
-        <button type="button" id="monde-carte" aria-expanded="false" aria-controls="monde-liste">Les sons</button>
-      </div>
-      <div class="hud3-liste" id="monde-liste" hidden>
-        <button type="button" data-ile="-1"><img src="${smallest(release.cover, base)}" alt="" width="40" height="40">${esc(release.title)}</button>
-${iles.map((s, i) => `        <button type="button" data-ile="${i}"><img src="${esc(s.cover)}" alt="" width="40" height="40" loading="lazy">${esc(s.titre)}</button>`).join('\n')}
-      </div>
-      <p id="monde-cri" aria-live="polite"></p>
-      <p class="hud3-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir · <b>Espace</b> sauter · <b>R</b> aura, puis <b>Espace</b> pour voler · <b>G</b> maintenu : boule géante, un coup : rafale · <b>E</b> tirer au panier · <b>F</b> danser</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’Aura pour voler. Maintiens Boule pour la faire grossir, lâche pour la lancer.</span></p>
-      <div class="hud3-jauge" id="monde-jauge" hidden><i></i><b></b></div>
-      <div class="hud3-fiche" id="monde-fiche" hidden><img alt="" width="72" height="72"><p><strong></strong><span></span></p><a class="btn btn-primary" href="${esc(primary.url)}" ${track('spotify', release.slug, 'monde', 'music')}>${icon('spotify')}Écouter</a></div>
-      <div class="hud3-act"><button type="button" id="monde-tir">Panier</button><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
-      <div class="hud3-joy" id="monde-joy"><i></i></div>
+  <div class="hud">
+    <div class="hud-haut">
+      <button type="button" id="monde-quitter">Retour</button>
+      <p><span id="monde-notes">0</span> notes</p>
     </div>
-    <script type="application/json" id="monde-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
-  </section>`;
+    <p id="monde-cri" aria-live="polite"></p>
+    <p class="hud-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir, <b>Espace</b> sauter, <b>F</b> danser. <b>R</b> lance l’aura, puis <b>Espace</b> pour voler. <b>G</b> maintenu : boule géante.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’aura pour voler. Maintiens Boule, puis lâche.</span></p>
+    <div class="hud-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
+    <div class="hud-joy" id="monde-joy"><i></i></div>
+  </div>
+  <button type="button" id="analytics-settings">Confidentialité</button>
+</main>
+${panneauMesure}
+<script type="application/json" id="monde-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+<script>addEventListener('error',function(){var m=document.getElementById('monde'),c=document.getElementById('monde-charge');if(!m.classList.contains('charge')){c.hidden=false;c.textContent='La 3D ne démarre pas ici. Ouvre le site dans Chrome, Safari ou Firefox à jour.'}},true)</script>
+<script src="scripts/consent.js"></script>
+<script type="module" src="monde/monde.js"></script>
+</body>
+</html>
+`;
 }
+
+const panneauMesure = `<aside class="analytics-panel" id="analytics-panel" aria-labelledby="analytics-heading" hidden>
+  <p id="analytics-heading"><strong>Mesure d’audience</strong></p>
+  <p>Avec ton accord, KEMCY+3 utilise Google Analytics pour mesurer les visites et les clics vers les plateformes musicales. Aucune publicité personnalisée. Tu peux refuser et continuer à accéder au site, ou modifier ton choix à tout moment.</p>
+  <p><a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener noreferrer">Confidentialité Google</a> · choix conservé 6 mois.</p>
+  <div class="analytics-choices">
+    <button type="button" id="analytics-deny">Refuser</button>
+    <button type="button" id="analytics-allow">Accepter</button>
+  </div>
+</aside>`;
 
 function page(release, base) {
   const id = site.identity;
   const isActive = release.slug === site.activeRelease;
-  const url = isActive ? site.site.url : `${site.site.url}releases/${release.folder}/`;
+  const url = isActive && !release.monde ? site.site.url : `${site.site.url}releases/${release.folder}/`; // l'accueil 3D a sa propre adresse
   const [primary, ...others] = release.listen;
   const disco = site.releases
     .filter((r) => r.slug !== release.slug && !r.archive)
@@ -128,7 +162,6 @@ function page(release, base) {
   const description = `Écoute ${release.title}, ${release.kind.toLowerCase()} de ${id.name}${id.suffix}. Spotify, SoundCloud, YouTube, discographie et réseaux.`;
   const b = site.bonus;
   const share = release.share || { ...release.banner, type: 'image/webp' };
-  const monde = release.monde;
   const vid = release.visualizer?.label || 'Visualizer';
 
   const entete = `<header>
@@ -190,19 +223,17 @@ ${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.pla
 <link rel="preload" href="${base}assets/fonts/big-shoulders-display-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${base}styles/base.css">
 <link rel="stylesheet" href="${base}${esc(release.theme)}">
-${monde ? `<link rel="stylesheet" href="${base}styles/monde.css">
-<script type="importmap">{"imports":{"three":"./${base}assets/three/three.module.min.js","three/addons/":"./${base}assets/three/addons/"}}</script>
-` : ''}</head>
+</head>
 <body data-release="${esc(release.slug)}">
 ${sprite}
 
-${monde ? '' : entete}
+${entete}
 
 <main>
-${monde ? mondeHtml(release, base, entete) : une}
+${une}
 ${release.visualizer ? `
   <section class="wrap section" aria-labelledby="visualizer">
-    <div class="section-head"><h2 id="visualizer">${monde ? 'Le clip' : 'Visualizer'}</h2></div>
+    <div class="section-head"><h2 id="visualizer">${release.visualizer.label ? 'Le clip' : 'Visualizer'}</h2></div>
     <div class="video">
       <button class="video-facade" type="button" data-video="${esc(release.visualizer.youtubeId)}" data-title="${esc(vid)} de ${esc(release.title)} sur YouTube">
         <span class="play">${icon('play')}<span class="sr-only">Lire : ${esc(vid)} de ${esc(release.title)}</span></span>
@@ -278,26 +309,17 @@ ${b ? `
   <a class="btn btn-primary" href="${esc(primary.url)}" ${track(primary.platform, release.slug, 'dock', 'music')} aria-label="Écouter ${esc(release.title)} sur ${PLATFORM_NAMES[primary.platform]}">${icon(primary.platform)}Écouter</a>
 </div>
 
-<aside class="analytics-panel" id="analytics-panel" aria-labelledby="analytics-heading" hidden>
-  <p id="analytics-heading"><strong>Mesure d’audience</strong></p>
-  <p>Avec ton accord, KEMCY+3 utilise Google Analytics pour mesurer les visites et les clics vers les plateformes musicales. Aucune publicité personnalisée. Tu peux refuser et continuer à accéder au site, ou modifier ton choix à tout moment.</p>
-  <p><a href="https://policies.google.com/privacy?hl=fr" target="_blank" rel="noopener noreferrer">Confidentialité Google</a> · choix conservé 6 mois.</p>
-  <div class="analytics-choices">
-    <button type="button" id="analytics-deny">Refuser</button>
-    <button type="button" id="analytics-allow">Accepter</button>
-  </div>
-</aside>
+${panneauMesure}
 
 <script src="${base}scripts/consent.js"></script>
 <script src="${base}scripts/ui.js"></script>
-${monde ? `<script type="module" src="${base}monde/monde.js"></script>
-` : ''}</body>
+</body>
 </html>
 `;
 }
 
 // ---------- Écriture ----------
-writeFileSync(join(root, 'index.html'), page(active, ''));
+writeFileSync(join(root, 'index.html'), active.monde ? accueil(active) : page(active, ''));
 console.log(`index.html → ${active.title} (sortie active)`);
 for (const r of site.releases.filter((x) => x.folder && x.theme)) {
   const dir = join(root, 'releases', r.folder);
