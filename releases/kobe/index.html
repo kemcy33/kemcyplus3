@@ -75,12 +75,15 @@
       </div>
     </div>
     <p class="monde-charge" id="monde-charge" role="status" hidden></p>
+    <button class="monde-revoir" id="monde-revoir" type="button">Revoir l’arrivée</button>
+    <div id="monde-eclair" aria-hidden="true"></div>
 
     <div class="hud3">
       <div class="hud3-haut">
         <button type="button" id="monde-quitter">Quitter</button>
         <p class="hud3-pts"><span id="monde-pts">0</span><small>record <b id="monde-record">0</b></small></p>
         <p class="hud3-notes"><span id="monde-notes">0</span><small>notes</small></p>
+        <button type="button" id="monde-arrivee">Arrivée</button>
         <button type="button" id="monde-son" aria-pressed="true">Son</button>
         <button type="button" id="monde-carte" aria-expanded="false" aria-controls="monde-liste">Les sons</button>
       </div>
@@ -95,13 +98,13 @@
         <button type="button" data-ile="6"><img src="../../covers/xan.webp" alt="" width="40" height="40" loading="lazy">Xan, nie</button>
       </div>
       <p id="monde-cri" aria-live="polite"></p>
-      <p class="hud3-aide" id="monde-aide"><span class="clavier">Flèches ou ZQSD pour courir, souris pour regarder. Maintiens E pour tirer, lâche dans le vert.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Maintiens Tirer, lâche dans le vert.</span></p>
+      <p class="hud3-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir · <b>Espace</b> sauter · <b>R</b> aura, puis <b>Espace</b> pour voler · <b>G</b> maintenu : boule géante, un coup : rafale · <b>E</b> tirer au panier · <b>F</b> danser</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’Aura pour voler. Maintiens Boule pour la faire grossir, lâche pour la lancer.</span></p>
       <div class="hud3-jauge" id="monde-jauge" hidden><i></i><b></b></div>
       <div class="hud3-fiche" id="monde-fiche" hidden><img alt="" width="72" height="72"><p><strong></strong><span></span></p><a class="btn btn-primary" href="https://open.spotify.com/track/7CN0QGsqAvugkUKQi7ZS9U" data-platform="spotify" data-release="kobe" data-placement="monde" data-kind="music"><svg class="icon" aria-hidden="true"><use href="#i-spotify"/></svg>Écouter</a></div>
-      <div class="hud3-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-tir">Tirer</button></div>
+      <div class="hud3-act"><button type="button" id="monde-tir">Panier</button><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
       <div class="hud3-joy" id="monde-joy"><i></i></div>
     </div>
-    <script type="application/json" id="monde-data">{"perso":"../../monde/perso.glb","danses":"../../monde/danses.glb","active":{"slug":"kobe","titre":"KOBE","date":"Single · 23.12.2026","cover":"../../releases/kobe/cover.webp","url":"https://open.spotify.com/track/7CN0QGsqAvugkUKQi7ZS9U"},"iles":[{"slug":"uh_uh","titre":"UH UH","date":"Single · 02.12.2026","cover":"../../city-cover-500.webp","url":"https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr"},{"slug":"gyoza","titre":"GYOZA","date":"Single · 18.11.2026","cover":"../../covers/gyoza.webp","url":"https://open.spotify.com/track/4haxwyMg7mBeBRs7gbfoDr"},{"slug":"sorry","titre":"SORRY","date":"Single · 09.07.2026","cover":"../../covers/sorry.webp","url":"https://open.spotify.com/track/5ZiFcIAfFBeDWKRz8TFtNV"},{"slug":"cross","titre":"CROSS","date":"Single · 02.04.2026","cover":"../../covers/cross.webp","url":"https://open.spotify.com/track/58RuuWFvskgXcE5Qy1d7KG"},{"slug":"game_over","titre":"GAME OVER","date":"Single · 12.03.2026","cover":"../../covers/game-over.webp","url":"https://open.spotify.com/track/0wfqhbKEPIgH69kX3DEGXn"},{"slug":"electron","titre":"Electron","date":"Single · 27.02.2026","cover":"../../covers/electron.webp","url":"https://open.spotify.com/track/4hR3j86Qbseadxd3NoWvKn"},{"slug":"xan_nie","titre":"Xan, nie","date":"Single · 25.09.2025","cover":"../../covers/xan.webp","url":"https://open.spotify.com/track/3gMsVxZtsSMZbXdsBcr26u"}]}</script>
+    <script type="application/json" id="monde-data">{"perso":"../../monde/perso.glb","active":{"slug":"kobe","titre":"KOBE","date":"Single · 23.12.2026","cover":"../../releases/kobe/cover.webp","url":"https://open.spotify.com/track/7CN0QGsqAvugkUKQi7ZS9U"},"iles":[{"slug":"uh_uh","titre":"UH UH","date":"Single · 02.12.2026","cover":"../../city-cover-500.webp","url":"https://open.spotify.com/track/6JV8vXfsNCtfwUM6rcFwVr"},{"slug":"gyoza","titre":"GYOZA","date":"Single · 18.11.2026","cover":"../../covers/gyoza.webp","url":"https://open.spotify.com/track/4haxwyMg7mBeBRs7gbfoDr"},{"slug":"sorry","titre":"SORRY","date":"Single · 09.07.2026","cover":"../../covers/sorry.webp","url":"https://open.spotify.com/track/5ZiFcIAfFBeDWKRz8TFtNV"},{"slug":"cross","titre":"CROSS","date":"Single · 02.04.2026","cover":"../../covers/cross.webp","url":"https://open.spotify.com/track/58RuuWFvskgXcE5Qy1d7KG"},{"slug":"game_over","titre":"GAME OVER","date":"Single · 12.03.2026","cover":"../../covers/game-over.webp","url":"https://open.spotify.com/track/0wfqhbKEPIgH69kX3DEGXn"},{"slug":"electron","titre":"Electron","date":"Single · 27.02.2026","cover":"../../covers/electron.webp","url":"https://open.spotify.com/track/4hR3j86Qbseadxd3NoWvKn"},{"slug":"xan_nie","titre":"Xan, nie","date":"Single · 25.09.2025","cover":"../../covers/xan.webp","url":"https://open.spotify.com/track/3gMsVxZtsSMZbXdsBcr26u"}]}</script>
   </section>
 
   <section class="wrap section" aria-labelledby="visualizer">

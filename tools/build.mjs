@@ -32,7 +32,6 @@ if (!active) errors.push(`activeRelease "${site.activeRelease}" absent de releas
 else for (const k of ['folder', 'theme', 'cover']) if (!active[k]) errors.push(`sortie active : champ "${k}" manquant`);
 // Le monde 3D a besoin de ses fichiers ; le personnage peut manquer sur une branche de travail.
 for (const r of site.releases.filter((x) => x.monde)) {
-  if (!existsSync(join(root, r.monde.danses))) errors.push(`${r.slug} : danses introuvables ${r.monde.danses}`);
   if (!existsSync(join(root, r.monde.perso))) warnings.push(`${r.slug} : PERSONNAGE ABSENT (${r.monde.perso}), ne pas publier sans lui`);
   for (const i of r.monde.iles) if (!site.releases.some((x) => x.slug === i)) errors.push(`${r.slug} : île inconnue ${i}`);
 }
@@ -70,7 +69,7 @@ function mondeHtml(release, base, entete) {
   const [primary, ...others] = release.listen;
   const fiche = (r) => { const l = r.listen.find((x) => x.primary) || r.listen[0]; return { slug: r.slug, titre: r.title, date: [r.kind, r.date && frDate(r.date)].filter(Boolean).join(' · '), cover: smallest(r.cover, base), url: l.url }; };
   const iles = release.monde.iles.map((s) => fiche(site.releases.find((r) => r.slug === s)));
-  const data = { perso: base + release.monde.perso, danses: base + release.monde.danses, active: fiche(release), iles };
+  const data = { perso: base + release.monde.perso, active: fiche(release), iles };
   return `  <section class="monde" id="monde" aria-labelledby="release-title">
     <img class="monde-secours" src="${src(release.cover, base)}" alt="${esc(release.cover.alt)}" width="${release.cover.width}" height="${release.cover.height}">
     <canvas id="monde-toile" aria-hidden="true"></canvas>
@@ -87,12 +86,15 @@ ${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.pla
       </div>
     </div>
     <p class="monde-charge" id="monde-charge" role="status" hidden></p>
+    <button class="monde-revoir" id="monde-revoir" type="button">Revoir l’arrivée</button>
+    <div id="monde-eclair" aria-hidden="true"></div>
 
     <div class="hud3">
       <div class="hud3-haut">
         <button type="button" id="monde-quitter">Quitter</button>
         <p class="hud3-pts"><span id="monde-pts">0</span><small>record <b id="monde-record">0</b></small></p>
         <p class="hud3-notes"><span id="monde-notes">0</span><small>notes</small></p>
+        <button type="button" id="monde-arrivee">Arrivée</button>
         <button type="button" id="monde-son" aria-pressed="true">Son</button>
         <button type="button" id="monde-carte" aria-expanded="false" aria-controls="monde-liste">Les sons</button>
       </div>
@@ -101,10 +103,10 @@ ${others.map((l) => `          <a class="btn" href="${esc(l.url)}" ${track(l.pla
 ${iles.map((s, i) => `        <button type="button" data-ile="${i}"><img src="${esc(s.cover)}" alt="" width="40" height="40" loading="lazy">${esc(s.titre)}</button>`).join('\n')}
       </div>
       <p id="monde-cri" aria-live="polite"></p>
-      <p class="hud3-aide" id="monde-aide"><span class="clavier">Flèches ou ZQSD pour courir, souris pour regarder. Maintiens E pour tirer, lâche dans le vert.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Maintiens Tirer, lâche dans le vert.</span></p>
+      <p class="hud3-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir · <b>Espace</b> sauter · <b>R</b> aura, puis <b>Espace</b> pour voler · <b>G</b> maintenu : boule géante, un coup : rafale · <b>E</b> tirer au panier · <b>F</b> danser</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’Aura pour voler. Maintiens Boule pour la faire grossir, lâche pour la lancer.</span></p>
       <div class="hud3-jauge" id="monde-jauge" hidden><i></i><b></b></div>
       <div class="hud3-fiche" id="monde-fiche" hidden><img alt="" width="72" height="72"><p><strong></strong><span></span></p><a class="btn btn-primary" href="${esc(primary.url)}" ${track('spotify', release.slug, 'monde', 'music')}>${icon('spotify')}Écouter</a></div>
-      <div class="hud3-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-tir">Tirer</button></div>
+      <div class="hud3-act"><button type="button" id="monde-tir">Panier</button><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
       <div class="hud3-joy" id="monde-joy"><i></i></div>
     </div>
     <script type="application/json" id="monde-data">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>

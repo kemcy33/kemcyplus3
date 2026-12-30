@@ -2,11 +2,13 @@
 
 Actif quand la sortie en cours a un champ `monde` dans `data/site.json` :
 
-- `perso` : modèle du personnage (`monde/perso.glb`), `danses` : ses danses (`monde/danses.glb`)
+- `perso` : modèle du personnage avec ses 28 danses (`monde/perso.glb`, environ 3 Mo). Il est sculpté par `python3 tools/perso/sculpte.py` à partir du squelette `tools/perso/danses.glb` (il faut numpy, scikit-image et fast-simplification)
 - `iles` : les `slug` des sons, un par île. Un nouveau slug sans décor dédié affiche simplement sa cover ; les décors sont dans `DECORS`, dans `monde/monde.js`.
 
 Le terrain, le piano, le panier et les décors sont construits par `monde/monde.js`. Three.js 0.170.0 est hébergé dans `assets/three/` (licence MIT).
 Les liens « Écouter » du monde envoient le même événement `kemcy_link_click` que le reste du site, avec `link_placement: monde`.
+
+Pouvoirs et rendu du personnage : `monde/heros.js` (poses, aura, boule, comète, explosions). Commandes au clavier : R aura, Espace sauter ou voler, G boule (maintenu) ou rafale (un coup), E panier, F danser, T arrivée.
 
 `node tools/build.mjs` prévient si `monde/perso.glb` manque : ne pas publier sans lui.
 

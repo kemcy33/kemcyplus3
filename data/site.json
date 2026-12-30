@@ -58,7 +58,6 @@
       },
       "monde": {
         "perso": "monde/perso.glb",
-        "danses": "monde/danses.glb",
         "iles": [
           "uh_uh",
           "gyoza",
