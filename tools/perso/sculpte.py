@@ -38,6 +38,17 @@ for c, sg in (('Left', 1), ('Right', -1)):  # pouce un peu plus écarté de l'in
 P = {k: monde(i)[0] for k, i in ID.items()}; R = {k: monde(i)[1] for k, i in ID.items()}
 print('hanches', round(H1, 3), 'tete', P['Head'].round(3), 'epaule', P['LeftArm'].round(3), 'main', P['LeftHand'].round(3), 'pied', P['LeftFoot'].round(3), P['LeftToeBase'].round(3))
 
+# Jambes : le personnage est modelé trapu, puis ses jambes sont allongées entre la cheville et le bassin pour que les pas se lisent.
+ALLONGE, Y0, Y1 = 1.17, 0.150, 0.640; HAUSSE = (Y1 - Y0) * (ALLONGE - 1)
+def etirer(v): v = np.array(v, float); y = v[..., 1]; v[..., 1] = y + np.clip(y - Y0, 0, Y1 - Y0) * (ALLONGE - 1); return v
+PF = {k: etirer(p) for k, p in P.items()}
+def locaux():  # positions locales des os après allongement
+    l = [x.copy() for x in loc]
+    for i, k in enumerate(nom):
+        if i in par and nom[par[i]] in PF: l[i] = qr(R[nom[par[i]]] * [-1, -1, -1, 1], PF[k] - PF[nom[par[i]]]) if k != 'Hips' else PF[k] - PF[nom[par[i]]]
+    return l
+locF = locaux(); KHF = PF['Hips'][1] / H0
+
 # ---------- volumes ----------
 def L(v): return np.sqrt((v * v).sum(-1))
 def ell(p, c, r): q = (p - np.array(c, f32)) / np.array(r, f32); k0 = L(q); k1 = L(q / np.array(r, f32)); return k0 * (k0 - 1) / np.maximum(k1, 1e-6)
@@ -138,7 +149,7 @@ def bras(m):
 def jambe(m):
     d = cone(m, UL + [0.004, 0.0, 0.0], LE, 0.089, 0.060); d = smin(d, ell(m, UL * 0.45 + LE * 0.55 + [0.004, 0.02, 0.018], (0.074, 0.13, 0.072)), 0.04)
     d = smin(d, cone(m, LE, PI, 0.061, 0.046), 0.03); return smin(d, ell(m, LE * 0.62 + PI * 0.38 + [0.004, 0, -0.022], (0.058, 0.095, 0.058)), 0.03)
-def combi(p): m = miroir(p); y = p[..., 1]; return smax(smin(smin(torse(p), bras(m), 0.05), jambe(m), 0.045), np.minimum(y - 0.24, 0.74 - y), 0.01)  # rien sous le pantalon
+def combi(p): m = miroir(p); y = p[..., 1]; return smax(np.maximum(np.minimum(m[..., 0] - 0.105, FA[0] - 0.03 - m[..., 0]), y * 0 - 9), smax(smin(smin(torse(p), bras(m), 0.05), jambe(m), 0.045), np.minimum(y - 0.24, 0.74 - y), 0.01), 0.006)  # rien sous le pantalon ni sous les épaules de la veste
 def peau_cou(p): return cone(p, CO + [0, -0.03, 0.004], P['Head'] + [0, 0.06, 0], 0.062, 0.060)
 def main(m):
     d = ell(m, MA + [0.058, 0, 0.0], (0.062, 0.031, 0.062)); d = smin(d, cone(m, MA + [-0.02, 0, 0], MA + [0.04, 0, 0], 0.036, 0.034), 0.03)
@@ -190,8 +201,8 @@ def noeud(p):
 # pantalon : très large au genou, resserré à la cheville
 JY = [0.150, 0.170, 0.200, 0.250, 0.340, 0.440, 0.540, 0.640, 0.720]
 def pantalon(p):
-    m = miroir(p); y = m[..., 1]; cx, cz = np.interp(y, [0.133, 0.411, 0.667], [0.213, 0.170, 0.100]), np.interp(y, [0.133, 0.411, 0.667], [-0.058, -0.012, -0.018]); r = np.interp(y, JY, [0.076, 0.080, 0.114, 0.140, 0.146, 0.130, 0.097, 0.074, 0.055]); X, Z = m[..., 0] - cx, m[..., 2] - cz
-    a = np.arctan2(X, Z); R_ = np.sqrt(X ** 2 + Z ** 2); bas_ = np.clip((0.46 - y) / 0.2, 0, 1); d = (R_ - r) * 0.90 + 0.0135 * np.abs(np.sin(a * 3.5 + 1.6 * np.sin(y * 10 + 1) + 0.6)) ** 0.7 * (0.35 + 0.65 * bas_) - 0.006 + 0.0070 * np.sin(y * 58 + a * 2.0) * np.clip(1 - np.abs(y - 0.215) / 0.060, 0, 1)
+    m = miroir(p); y = m[..., 1]; cx, cz = np.interp(y, [0.133, 0.411, 0.667], [0.213, 0.170, 0.100]), np.interp(y, [0.133, 0.411, 0.667], [-0.058, -0.012, -0.018]); r = np.interp(y, JY, [0.072, 0.077, 0.099, 0.113, 0.117, 0.107, 0.088, 0.072, 0.055]); X, Z = m[..., 0] - cx, m[..., 2] - cz
+    a = np.arctan2(X, Z); R_ = np.sqrt(X ** 2 + Z ** 2); bas_ = np.clip((0.46 - y) / 0.2, 0, 1); d = (R_ - r) * 0.90 + 0.0085 * np.abs(np.sin(a * 2.5 + 1.2 * np.sin(y * 8 + 1) + 0.6)) * (0.35 + 0.65 * bas_) - 0.004 + 0.0035 * np.sin(y * 50 + a * 2.0) * np.clip(1 - np.abs(y - 0.215) / 0.060, 0, 1)
     d = smin(d, smax(tube(p, [0.55, 0.62, 0.70, 0.78], [0.150, 0.172, 0.150, 0.110], [0.120, 0.135, 0.118, 0.095]), 0.585 - y, 0.02), 0.04); return smax(smax(d, 0.152 - y, 0.012), y - 0.72, 0.01)
 def cheville(m): c = PI + [0, 0.026, 0.004]; q = m - c.astype(f32); return smax(np.abs(np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2) - 0.070) - 0.013, np.abs(q[..., 1]) - 0.017, 0.011)
 def bandage(m):  # bandes enroulées sur l'avant-bras
@@ -291,7 +302,7 @@ PIECES = [
  ('veste', '#2141a6', veste, vz, 0.0058, 9500, w_veste), ('ivoire', '#fbf8f0', revers, tor, 0.0046, 5000, w_veste), ('noir', '#120d10', revers_noires, tor, 0.0036, 4500, w_veste), ('noir', '#120d10', revers_traits, tor, 0.0026, 3600, w_veste),
  ('ivoire', '#fbf8f0', ourlets, vz, 0.0050, 3000, w_veste), ('raie', '#a9d6ff', bandes_m, vz, 0.0044, 3000, w_veste), ('lueur', '#7dffa6', embleme, ((0.05, 0.81, 0.02), (0.18, 0.93, 0.16)), 0.0022, 2600, w_veste),
  ('vert', '#22c767', ceinture, tor, 0.0046, 5000, fixe('Hips')), ('vert', '#22c767', noeud, ((-0.09, yCe - 0.07, 0.07), (0.09, yCe + 0.07, 0.18)), 0.0042, 1600, fixe('Hips')),
- ('toile', '#dfe3f8', pantalon, ((-0.38, 0.14, -0.24), (0.38, 0.78, 0.18)), 0.0062, 8000, w_pant), ('veste', '#2141a6', cote(cheville), bo, 0.0050, 2400, bt),
+ ('toile', '#dfe3f8', pantalon, ((-0.38, 0.14, -0.24), (0.38, 0.78, 0.18)), 0.0056, 12000, w_pant), ('veste', '#2141a6', cote(cheville), bo, 0.0050, 2400, bt),
  ('ivoire', '#fbf8f0', cote(bandage), gz, 0.0044, 3400, ab), ('vert', '#22c767', cote(poignet), gz, 0.0044, 1800, ab),
  ('cape', '#161c4e', rouleau, ((-0.16, 0.90, -0.21), (0.22, 1.12, 0.17)), 0.0050, 4200, lambda v: (poids(v, ['Spine2', 'LeftShoulder'], 4), ['Spine2', 'LeftShoulder'])), ('lueur', '#7dffa6', attache, ((0.08, 0.90, 0.11), (0.17, 0.99, 0.18)), 0.0034, 500, fixe('Spine2')), ('ivoire', '#fbf8f0', attache_b, ((0.07, 0.89, 0.11), (0.18, 1.0, 0.17)), 0.0036, 700, fixe('Spine2')),
  ('ivoire', '#fbf8f0', cote(botte), bo, 0.0052, 5000, bt), ('vert', '#22c767', cote(semelle), bo, 0.0048, 3000, bt), ('raie', '#a9d6ff', cote(botte_bout), bo, 0.0046, 2400, bt), ('noir', '#120d10', cote(lacets), bo, 0.0036, 2200, bt),
@@ -314,13 +325,13 @@ if __name__ == '__main__':
         BV.append({'buffer': 0, 'byteOffset': len(out), 'byteLength': a.nbytes, **({'target': cible} if cible else {}), **({'byteStride': a.nbytes // len(a)} if cible == 34962 else {})}); out.extend(a.tobytes())
         AC.append({'bufferView': len(BV) - 1, 'componentType': comp, 'count': len(a), 'type': typ, **({'normalized': True} if norm else {}), **({'min': a.min(0).tolist() if a.ndim > 1 else [float(a.min())], 'max': a.max(0).tolist() if a.ndim > 1 else [float(a.max())]} if mm else {})}); return len(AC) - 1
     def lin(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4).tolist() + [1]
-    nodes = [{'name': 'mixamorig:' + nom[i] if i != 46 else 'Kemcy+3', 'translation': loc[i].tolist(), 'rotation': rot[i].tolist(), **({'children': list(x['children'])} if 'children' in x else {})} for i, x in enumerate(N)]
+    nodes = [{'name': 'mixamorig:' + nom[i] if i != 46 else 'Kemcy+3', 'translation': locF[i].tolist(), 'rotation': rot[i].tolist(), **({'children': list(x['children'])} if 'children' in x else {})} for i, x in enumerate(N)]
     IB = np.zeros((46, 4, 4), f32)
     for i in range(46):
-        q_ = R[nom[i]]; x, y, z, w = q_; M = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]]); I = np.eye(4); I[:3, :3] = M.T; I[:3, 3] = -M.T @ P[nom[i]]; IB[i] = I.T
+        q_ = R[nom[i]]; x, y, z, w = q_; M = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]]); I = np.eye(4); I[:3, :3] = M.T; I[:3, 3] = -M.T @ PF[nom[i]]; IB[i] = I.T
     ib = ajoute(IB.reshape(46, 16), 5126, 'MAT4'); meshes = []; mats = []
     for nm, e in G.items():
-        v = np.concatenate(e['v']).astype(f32); g = np.concatenate(e['n']); t = np.concatenate(e['t']); j_ = np.concatenate(e['j']).astype(np.uint8); w_ = np.concatenate(e['w']); w8 = np.floor(w_ * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
+        v = etirer(np.concatenate(e['v'])).astype(f32); g = np.concatenate(e['n']); t = np.concatenate(e['t']); j_ = np.concatenate(e['j']).astype(np.uint8); w_ = np.concatenate(e['w']); w8 = np.floor(w_ * 255).astype(int); w8[:, 0] += 255 - w8.sum(1)
         n8 = np.zeros((len(g), 4), np.int8); n8[:, :3] = np.round(g * 127)
         at = {'POSITION': ajoute(v, 5126, 'VEC3', mm=True, cible=34962), 'NORMAL': ajoute(n8, 5120, 'VEC3', True, cible=34962), 'JOINTS_0': ajoute(j_, 5121, 'VEC4', cible=34962), 'WEIGHTS_0': ajoute(w8.astype(np.uint8), 5121, 'VEC4', True, cible=34962)}
         ty = (np.uint16, 5123) if len(v) < 65536 else (np.uint32, 5125); ix = ajoute(t.reshape(-1).astype(ty[0]), ty[1], 'SCALAR', cible=34963)
@@ -337,13 +348,13 @@ if __name__ == '__main__':
             if pa == 'scale' or (pa == 'translation' and nom[nd] not in ('Hips', 'Kemcy+3')): continue
             if s['input'] not in temps: temps[s['input']] = ajoute(lire(s['input']).reshape(-1), 5126, 'SCALAR', mm=True)
             if pa == 'translation':
-                if nom[nd] == 'Hips': x *= [KH ** 0.5, KH, KH ** 0.5]
+                if nom[nd] == 'Hips': x *= [KH ** 0.5, KHF, KH ** 0.5]
                 oi = ajoute(x, 5126, 'VEC3')
             else: oi = ajoute(np.round(x * 32767).astype(np.int16), 5122, 'VEC4', True)
             sa.append({'input': temps[s['input']], 'output': oi, 'interpolation': s.get('interpolation', 'LINEAR')}); ch.append({'sampler': len(sa) - 1, 'target': {'node': nd, 'path': pa}})
         if an['name'] not in VRAIES: anims.append({'name': an['name'], 'samplers': sa, 'channels': ch})
     for nm in VRAIES:  # Dougie, Jerk, Reject, C-Walk : écrits par danses.py, déjà à la taille du personnage, bouclés
-        ch = []; sa = []; h = DV[nm + '/pos']; m = len(h); tour = np.r_[np.arange(m), 0]; tt = ajoute((np.arange(m + 1) / 30).astype(f32), 5126, 'SCALAR', mm=True)
+        ch = []; sa = []; h = DV[nm + '/pos']; m = len(h); tour = np.r_[np.arange(m), 0]; tt = ajoute((np.arange(m + 1) / 60).astype(f32), 5126, 'SCALAR', mm=True)
         for k in DV.files:
             if not k.startswith(nm + '/'): continue
             os_ = k.split('/')[1]; x = DV[k][tour]
@@ -351,7 +362,7 @@ if __name__ == '__main__':
             else:
                 x = x.copy(); 
                 if (x[-1].astype(int) @ x[-2].astype(int)) < 0: x[-1] = -x[-1]
-                if np.abs(x.astype(int) - x[0]).max() < 40: x = x[[0, -1]]; ti = ajoute(np.array([0, m / 30], f32), 5126, 'SCALAR', mm=True) if (nm, 'court') not in temps else temps[(nm, 'court')]; temps[(nm, 'court')] = ti
+                if np.abs(x.astype(int) - x[0]).max() < 40: x = x[[0, -1]]; ti = ajoute(np.array([0, m / 60], f32), 5126, 'SCALAR', mm=True) if (nm, 'court') not in temps else temps[(nm, 'court')]; temps[(nm, 'court')] = ti
                 else: ti = tt
                 oi, nd, pa = ajoute(x, 5122, 'VEC4', True), ID[os_], 'rotation'
             sa.append({'input': tt if pa == 'translation' else ti, 'output': oi, 'interpolation': 'LINEAR'}); ch.append({'sampler': len(sa) - 1, 'target': {'node': nd, 'path': pa}})

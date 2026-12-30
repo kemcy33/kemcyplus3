@@ -35,13 +35,13 @@ R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
 R.toneMapping = T.NoToneMapping;
 export const S = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, 0.1, 400);
 S.fog = new T.Fog('#c3d3fb', 55, 170);
-export const uT = { value: 0 }, uNuit = { value: 0 };
+export const uT = { value: 0 }, uNuit = { value: 0 }, uRouge = { value: 0 };
 const mat = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.75, ...o });
 const poser = (g, m, x = 0, y = 0, z = 0, par = S, ombre = true) => { const q = new T.Mesh(g, m); q.position.set(x, y, z); q.castShadow = ombre; q.receiveShadow = true; par.add(q); return q; };
 export const dessin = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t; };
 
 // ciel : bleu, lilas, nuages roses
-const CIEL = `varying vec3 v;uniform float uT,uNuit;
+const CIEL = `varying vec3 v;uniform float uT,uNuit,uRouge;
 float h(vec2 p){p=fract(p*vec2(.1031,.103));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return n(p)*.5+n(p*2.1+3.)*.27+n(p*4.3+7.)*.15+n(p*8.7)*.08;}
@@ -50,10 +50,11 @@ c=mix(c,vec3(.86,.72,.97),smoothstep(.02,-.55,y));
 vec2 q=d.xz/(abs(y)+.32);float a=fb(q*1.5+uT*.006),b=fb(q*2.4-uT*.004+9.);
 c=mix(c,vec3(.98,.80,.94),smoothstep(.46,.72,b)*.75);c=mix(c,vec3(1.),smoothstep(.50,.70,a)*.85);
 c=mix(c,vec3(.05,.12,.20)+c*vec3(.16,.30,.34)*smoothstep(.55,1.,c.g),uNuit*.92);
+float o=smoothstep(.40,.72,fb(q*1.9+uT*.02));c=mix(c,mix(vec3(.36,.05,.14),vec3(.10,.02,.09),smoothstep(-.05,.55,y))+vec3(.50,.09,.13)*o*(1.-smoothstep(.0,.9,y)),uRouge);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`;
-export const ciel = new T.Mesh(new T.SphereGeometry(300, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { uT, uNuit }, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: CIEL.replace('gl_FragColor=vec4(c,1.);', 'gl_FragColor=vec4(pow(c,vec3(2.2)),1.);') }));
+export const ciel = new T.Mesh(new T.SphereGeometry(300, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { uT, uNuit, uRouge }, vertexShader: 'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: CIEL.replace('gl_FragColor=vec4(c,1.);', 'gl_FragColor=vec4(pow(c,vec3(2.2)),1.);') }));
 ciel.renderOrder = -10; S.add(ciel);
 { // reflets : une petite pièce aux couleurs du ciel
   const E = new T.Scene(); E.add(new T.Mesh(new T.SphereGeometry(20, 24, 16), ciel.material));

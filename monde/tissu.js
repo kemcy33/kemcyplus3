@@ -13,7 +13,7 @@ const pan = () => image(96, 512, (c, w, h) => { c.fillStyle = '#22c767'; c.fillR
 // un morceau : points d'attache (repère du corps au repos, un os chacun), longueur de chaque colonne, largeur en bas
 class Morceau {
   constructor(sk, o) {
-    this.nx = o.attaches.length; this.ny = o.rangs; const n = this.n = this.nx * this.ny; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.at = o.attaches.map((a) => { const i = sk.bones.findIndex((b) => b.name.endsWith(a.os)); return { b: sk.bones[i], l: new T.Vector3(...a.p).applyMatrix4(sk.boneInverses[i]) }; });
+    this.nx = o.attaches.length; this.ny = o.rangs; const n = this.n = this.nx * this.ny; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.at = o.attaches.map((a) => { const i = sk.bones.findIndex((b) => b.name.endsWith(a.os)); return { b: sk.bones[i], l: new T.Vector3(a.p[0], a.p[1] + 0.17 * Math.min(0.49, Math.max(0, a.p[1] - 0.15)), a.p[2]).applyMatrix4(sk.boneInverses[i]) }; });
     this.w = o.poids || 1; const uv = new Float32Array(n * 2), id = [], L = this.L = []; const lien = (a, b, d, k) => L.push(a, b, d, k);
     for (let j = 0; j < this.ny; j++) for (let i = 0; i < this.nx; i++) {
       const k = j * this.nx + i, v = j / (this.ny - 1), u = i / (this.nx - 1); uv.set([o.envers ? 1 - u : u, 1 - v], k * 2); const h = o.long(u) / (this.ny - 1), l = T.MathUtils.lerp(o.haut, o.bas, v ** 0.8) / (this.nx - 1);
@@ -39,7 +39,7 @@ export class Tissus {
   constructor(S, racine) {
     let sk; racine.traverse((o) => { if (o.isSkinnedMesh && !sk) sk = o.skeleton; }); this.os = Object.fromEntries(sk.bones.map((b) => [b.name.replace(/^mixamorig:?/, ''), b])); const E = 'LeftShoulder', B = 'Spine2';
     const ligne = [[0.176, 1.045, 0.018, E], [0.182, 1.058, -0.028, E], [0.172, 1.062, -0.072, B], [0.148, 1.062, -0.112, B], [0.116, 1.060, -0.146, B], [0.078, 1.054, -0.170, B], [0.036, 1.048, -0.184, B], [-0.008, 1.044, -0.186, B], [-0.050, 1.038, -0.178, B], [-0.088, 1.030, -0.160, B], [-0.120, 1.020, -0.134, B]];
-    this.L = [new Morceau(sk, { attaches: ligne.map(([x, y, z, os]) => ({ os, p: [x, y, z] })), rangs: 15, long: (u) => 1.0 - 0.20 * u * u, haut: 0.44, bas: 1.12, dehors: dehors(), dedans: dedans(), envers: false }),
+    this.L = [new Morceau(sk, { attaches: ligne.map(([x, y, z, os]) => ({ os, p: [x, y, z] })), rangs: 15, long: (u) => 1.07 - 0.20 * u * u, haut: 0.44, bas: 1.12, dehors: dehors(), dedans: dedans(), envers: false }),
       ...[[-1, 0.40], [1, 0.33]].map(([s, l]) => new Morceau(sk, { attaches: [{ os: 'Hips', p: [s * 0.016 - 0.021, 0.693, 0.158] }, { os: 'Hips', p: [s * 0.016 + 0.021, 0.693, 0.158] }], rangs: 9, long: () => l, haut: 0.042, bas: 0.050, dehors: pan(), dedans: null, raide: 0.6, lourd: 1 }))];
     for (const m of this.L) S.add(m.m); this.av = null; this.t = 0; this.corps = [...CORPS.map(([a, b, r]) => ({ o: this.os[a], e: this.os[b], r, a: new T.Vector3(), d: new T.Vector3(), dd: 1 })), { tete: true, o: this.os.Head, r: 0.375, a: new T.Vector3(), d: new T.Vector3(0, 0.001, 0), dd: 1 }];
   }

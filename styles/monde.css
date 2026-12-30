@@ -84,6 +84,33 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .hud-joy { position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: rgb(255 255 255 / .35); border: 3px solid #fff; opacity: 0; }
 .hud-joy.on { opacity: 1; }
 .hud-joy i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #fff; transform: translate(var(--x, 0), var(--y, 0)); }
+/* en vol : Monter et Descendre l'un sur l'autre */
+.hud-act:has(#monde-descendre:not([hidden])) #monde-danse { grid-column: 1; }
+.hud [hidden] { display: none; }
+
+/* ---------- le combat final ---------- */
+.duel-haut { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: min(520px, 44vw); text-align: center; }
+.duel-haut p { margin: 0 0 4px; font: 900 34px/1 var(--f-display); color: #fff; -webkit-text-stroke: .14em #1a0a16; paint-order: stroke fill; }
+#duel-barre { position: relative; height: 22px; border: 4px solid #1a0a16; border-radius: 8px; background: #3b1226; overflow: hidden; }
+#duel-barre i { position: absolute; inset: 0 auto 0 0; }
+#duel-lent { background: #ffe35a; }
+#duel-vie { background: #ff2e4d; }
+.duel-haut.ouvert #duel-barre { border-color: #ffe35a; }
+#duel-coeurs { position: absolute; left: 14px; top: calc(max(14px, env(safe-area-inset-top)) + 54px); margin: 0; display: flex; gap: 4px; }
+#duel-coeurs svg { display: block; width: 32px; height: 30px; overflow: visible; fill: #3b1226; stroke: #1a0a16; stroke-width: 3px; stroke-linejoin: round; }
+#duel-coeurs .plein svg { fill: var(--vert); }
+.monde.duel .hud-haut p { display: none; }
+.monde.coup::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; box-shadow: inset 0 0 140px 40px rgb(255 30 60 / .75); opacity: 0; animation: coup .5s ease-out; }
+@keyframes coup { from { opacity: 1 } to { opacity: 0 } }
+.monde:has(#duel-fin:not([hidden])) .hud-act, .monde:has(#duel-fin:not([hidden])) #duel-coeurs, .monde:has(#duel-fin:not([hidden])) .hud-aide { visibility: hidden; }
+.duel-fin { position: absolute; left: 50%; top: 31%; translate: -50% -50%; width: min(520px, calc(100% - 36px)); box-sizing: border-box; padding: 26px 26px 28px; border-radius: 14px; background: #fff; border: 5px solid var(--encre); text-align: center; pointer-events: auto; animation: sort .4s cubic-bezier(.2, 1.4, .4, 1); --de: 0; }
+.duel-fin:focus { outline: none; }
+.duel-fin h2 { margin: 0; font: 900 clamp(44px, 9vw, 68px)/.92 var(--f-display); color: var(--encre); text-wrap: balance; }
+.duel-fin p { margin: 12px 0 20px; font-size: 18px; line-height: 1.4; text-wrap: balance; }
+.duel-fin div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.duel-fin button { min-width: 150px; }
+#duel-encore { background: var(--vert); }
+#duel-encore:hover { background: var(--vert-clair); }
 @media (pointer: coarse) { .hud-aide .doigt { display: inline } .hud-aide .clavier { display: none } }
 
 @media (max-width: 719px) {
@@ -97,6 +124,10 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   #monde-bas, #monde-geste { bottom: max(36px, env(safe-area-inset-bottom)); }
   .hud-aide { right: 14px; bottom: 158px; max-width: none; }
   .hud-act { right: 14px; }
+  .duel-haut { top: calc(max(14px, env(safe-area-inset-top)) + 50px); width: calc(100% - 28px); }
+  .duel-haut p { font-size: 28px; }
+  #duel-coeurs { top: calc(max(14px, env(safe-area-inset-top)) + 114px); }
+  #duel-coeurs svg { width: 26px; height: 24px; }
 }
 @media (max-height: 520px) {
   .choix span, #choix[data-menu] .choix span { font-size: clamp(28px, 11vh, 56px); }

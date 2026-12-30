@@ -121,8 +121,12 @@ function accueil(release) {
       <p><span id="monde-notes">0</span> notes</p>
     </div>
     <p id="monde-cri" aria-live="polite"></p>
-    <p class="hud-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir, <b>Espace</b> sauter, <b>F</b> danser. <b>R</b> lance l’aura, puis <b>Espace</b> pour voler. <b>G</b> maintenu : boule géante.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’aura pour voler. Maintiens Boule, puis lâche.</span></p>
-    <div class="hud-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
+    <p class="hud-aide" id="monde-aide"><span class="clavier"><b>ZQSD</b> courir, <b>Espace</b> sauter, <b>F</b> danser. <b>R</b> lance l’aura, puis <b>Espace</b> pour monter et <b>C</b> pour descendre. <b>G</b> tire, maintenu : boule géante. Ramasse toutes les notes…</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Active l’aura, puis Monter et Descendre pour voler. Maintiens Boule, puis lâche. Ramasse toutes les notes…</span></p>
+    <p class="hud-aide vu" id="duel-aide"><span class="clavier"><b>G</b> tire sur lui, maintenu : boule géante. <b>Espace</b> saute par-dessus les ondes. Sors des cercles rouges.</span><span class="doigt">Boule tire sur lui, maintenue : boule géante. Saute par-dessus les ondes. Sors des cercles rouges.</span></p>
+    <div class="duel-haut" id="monde-duel" hidden><p>Moins Trois</p><div id="duel-barre" role="progressbar" aria-label="Vie de Moins Trois" aria-valuemin="0" aria-valuemax="100"><i id="duel-lent"></i><i id="duel-vie"></i></div></div>
+    <p id="duel-coeurs" role="img" hidden></p>
+    <div class="duel-fin" id="duel-fin" role="dialog" tabindex="-1" aria-labelledby="duel-titre" hidden><h2 id="duel-titre"></h2><p id="duel-texte"></p><div><button type="button" id="duel-encore"></button><button type="button" id="duel-suite"></button></div></div>
+    <div class="hud-act"><button type="button" id="monde-danse">Danser</button><button type="button" id="monde-aura" aria-pressed="false">Aura</button><button type="button" id="monde-descendre" hidden>Descendre</button><button type="button" id="monde-saut">Sauter</button><button type="button" id="monde-boule">Boule</button></div>
     <div class="hud-joy" id="monde-joy"><i></i></div>
   </div>
   <button type="button" id="analytics-settings">Confidentialité</button>

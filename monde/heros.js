@@ -3,7 +3,7 @@ import * as T from 'three';
 
 const degrade = (() => { const t = new T.DataTexture(new Uint8Array([118, 118, 178, 255, 255, 255]), 6, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
 export const uAura = { value: 0 };
-const TRAIT = { peau: 1, cheveux: 1, combi: 1, veste: 1, toile: 1, cape: 0.9, ivoire: 0.6, boucle: 0.9, vert: 0.6 };
+const TRAIT = { peau: 1, cheveux: 1, combi: 1, veste: 1, toile: 1.5, cape: 0.9, ivoire: 0.6, boucle: 0.9, vert: 0.6 };
 const LISSE = { boucle: 1 };
 
 // aplats, liseré de lumière et teinte de l'aura : la même recette pour le corps et pour les tissus
