@@ -3,26 +3,34 @@ import * as T from 'three';
 
 const degrade = (() => { const t = new T.DataTexture(new Uint8Array([118, 118, 178, 255, 255, 255]), 6, 1, T.RedFormat); t.minFilter = t.magFilter = T.NearestFilter; t.needsUpdate = true; return t; })();
 export const uAura = { value: 0 };
-const TRAIT = { peau: 1, cheveux: 1, combi: 1, plastron: 1, ivoire: 0.9, tissu: 0.9, ceinture: 0.8, boucle: 0.7, vert: 0.5, acier: 0.5 };
-const LISSE = { ivoire: 0.3, acier: 0.5, boucle: 1, vert: 0.4 };
+const TRAIT = { peau: 1, cheveux: 1, combi: 1, veste: 1, toile: 1, cape: 0.9, ivoire: 0.6, boucle: 0.9, vert: 0.6 };
+const LISSE = { boucle: 1 };
 
-export function habiller(racine) {
-  const encre = [], vis = { sourire: [], cri: [] }, objets = []; racine.traverse((o) => { if (o.isMesh) objets.push(o); });
-  for (const o of objets) {
-    const [nom, face] = o.name.split('@'), c = o.material.color.clone(); o.castShadow = /^(peau|cheveux|combi|plastron|tissu|ivoire)$/.test(nom); o.receiveShadow = false; o.frustumCulled = false;
-    if (nom === 'lueur') o.material = new T.MeshBasicMaterial({ color: '#8dffb0' });
-    else {
-      const m = new T.MeshToonMaterial({ color: c, gradientMap: degrade, emissive: c, emissiveIntensity: 0.34 }), k = LISSE[nom] || 0;
-      m.onBeforeCompile = (s) => {
-        s.uniforms.uAura = uAura;
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAura;').replace('#include <opaque_fragment>', `
+// aplats, liseré de lumière et teinte de l'aura : la même recette pour le corps et pour les tissus
+const recette = (m, k, dedans) => {
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uAura = uAura; if (dedans) s.uniforms.mDedans = { value: dedans };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uAura;' + (dedans ? 'uniform sampler2D mDedans;' : ''));
+    if (dedans) s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.rgb = gl_FrontFacing ? texture2D(map, vMapUv).rgb : texture2D(mDedans, vMapUv).rgb;');
+    if (m.map) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = diffuseColor.rgb * .34;');
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
           vec3 vV = normalize(vViewPosition); float fr = 1. - max(dot(normal, vV), 0.);
           vec3 hv = normalize(vV + normalize(vec3(.35, .8, .45)));
           outgoingLight += (diffuseColor.rgb * 1.2 + .12) * ${k.toFixed(2)} * smoothstep(.965, .972, dot(normal, hv));
           outgoingLight += diffuseColor.rgb * .28 * smoothstep(.62, .68, fr) * smoothstep(-.2, .5, normal.y);
+          ${m.map ? 'outgoingLight = min(outgoingLight, diffuseColor.rgb * 1.4 + .04);' : ''}
           outgoingLight = mix(outgoingLight, vec3(.10, 1., .36), uAura * smoothstep(.50, .78, fr) * .85);
           #include <opaque_fragment>`);
-      }; m.customProgramCacheKey = () => 'toon' + k; o.material = m;
+  }; m.customProgramCacheKey = () => 'toon' + k + (m.map ? 'm' : '') + (dedans ? 'd' : ''); return m;
+};
+export const toon = (map, dedans) => recette(new T.MeshToonMaterial({ map, gradientMap: degrade, side: T.DoubleSide }), 0, dedans);
+export function habiller(racine) {
+  const encre = [], vis = { sourire: [], cri: [] }, objets = []; racine.traverse((o) => { if (o.isMesh) objets.push(o); });
+  for (const o of objets) {
+    const [nom, face] = o.name.split('@'), c = o.material.color.clone(); o.castShadow = /^(peau|cheveux|combi|veste|toile|cape|ivoire)$/.test(nom); o.receiveShadow = false; o.frustumCulled = false;
+    if (nom === 'lueur') o.material = new T.MeshBasicMaterial({ color: '#8dffb0' });
+    else {
+o.material = recette(new T.MeshToonMaterial({ color: c, gradientMap: degrade, emissive: c, emissiveIntensity: nom === 'peau' ? 0.42 : 0.34 }), LISSE[nom] || 0);
     }
     if (face) { vis[face].push(o); }
     const e = TRAIT[nom]; if (e && !face) {

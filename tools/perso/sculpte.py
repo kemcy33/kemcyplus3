@@ -59,48 +59,53 @@ def poly(xy, pts):  # polygone 2D signé
 def arc(c, r, a0, a1, k=14, ry=None): t = np.radians(np.linspace(a0, a1, k)); return [(c[0] + r * np.cos(x), c[1] + (ry or r) * np.sin(x)) for x in t]
 def miroir(p): q = p.copy(); q[..., 0] = np.abs(q[..., 0]); return q
 
-# ---------- tête (repère centré, mètres) : relevée sur les covers ----------
-E = 0.86; CT = P['Head'] + np.array([0, 0.30, 0.02])
+# ---------- tête (repère centré, mètres) ----------
+# traits.json : contours relevés point par point sur la pochette de KOBE (frange, sourcils, yeux, pupilles, bouche, nez).
+E = 0.86; CT = P['Head'] + np.array([0, 0.325, 0.02]); TR = json.load(open(os.path.join(ICI, 'traits.json')))
 def tl(p): return (p - CT.astype(f32)) / E
-def crane(p):
-    d = ell(p, (0, 0.03, 0), (0.392, 0.335, 0.345)); d = smin(d, ell(p, (0, -0.13, 0.035), (0.345, 0.215, 0.30)), 0.10); return d
+def sup(p, c, r, n):  # ellipsoïde carré : plus n est grand, plus les faces sont plates
+    q = np.abs(p - np.array(c, f32)) / np.array(r, f32) + 1e-6; k = (q ** n).sum(-1) ** (1 / n); g = L(q ** (n - 1) / np.array(r, f32)) / np.maximum(k, 1e-6) ** (n - 1); return (k - 1) / np.maximum(g, 0.5)
+OREILLE = (0.408, -0.205, 0.015)
+def crane(p):  # front large, mâchoire très large et menton plat
+    return smin(sup(p, (0, 0.0, 0), (0.405, 0.345, 0.340), 2.3), sup(p, (0, -0.150, 0.020), (0.398, 0.226, 0.320), 2.45), 0.05)
 def visage(p):
-    m = miroir(p); d = crane(p); d = smin(d, sph(m, (0.40, -0.155, 0.04), 0.112), 0.035)
-    nez = smin(cone(p, (0, 0.0, 0.325), (0.012, -0.10, 0.352), 0.014, 0.034), sph(p, (0.016, -0.112, 0.358), 0.036), 0.03); return smin(d, nez, 0.045)
-def frange(xy):  # ligne de la frange : trois bosses de peau entre les boucles, comme sur les covers (négatif = peau)
-    x = np.abs(xy[..., 0]); y = xy[..., 1]; q = np.stack([x, y], -1)
-    base = y - (0.092 - 0.30 * np.maximum(x - 0.24, 0) ** 1.0 * 0.55)
-    d = smin(base, L(q - np.array([0, 0.155], f32)) - 0.058, 0.012); d = smin(d, L(q - np.array([0.165, 0.105], f32)) - 0.046, 0.012)
-    d = smax(d, -(L(q - np.array([0.086, 0.098], f32)) - 0.036), 0.008); d = smax(d, -(L(q - np.array([0.245, 0.075], f32)) - 0.034), 0.008)
+    m = miroir(p); d = smin(crane(p), ell(m, OREILLE, (0.122, 0.113, 0.088)), 0.060)
+    nez = smin(cone(p, (0.045, -0.085, 0.318), (0.066, -0.200, 0.350), 0.014, 0.030), sph(p, (0.050, -0.222, 0.348), 0.028), 0.03); return smin(d, nez, 0.05)
+FR = np.array(TR['frange'], f32)
+OUV = np.vstack([FR, [[0.235, 0.020], [0.330, 0.050], [0.372, 0.004], [0.378, -0.070], [0.440, -0.075], [0.62, -0.10], [0.62, -0.62], [-0.62, -0.62], [-0.62, -0.13], [-0.440, -0.095], [-0.398, -0.112], [-0.362, -0.075], [-0.350, -0.020], [-0.325, 0.022], [-0.235, 0.030]]]).astype(f32)
+def ouverture(xy): return poly(xy, OUV)
+def meches(p, d):  # pointes bouclées qui rebiquent sous les oreilles et dans la nuque
+    for k, a in enumerate(np.radians([66, 84, 102, 121, 141, 161, 180, 199, 219, 239, 258, 276, 294])):
+        s, c = np.sin(a), np.cos(a); r = 1 + 0.05 * (k % 2); o = np.array([s, 0, c]); t = np.array([c, 0, -s]) * (1 if k % 2 else -1) * 0.022; q = lambda e, y: np.array([0.40 * s * e, y, 0.33 * c * e - 0.015])
+        A0, A1, A2, A3 = q(0.86, -0.25), q(0.94 * r, -0.345 - 0.018 * (k % 2)), q(1.05 * r, -0.402 - 0.020 * (k % 2)) + t, q(1.21 * r, -0.385 - 0.012 * (k % 2)) + t * 2.4
+        e = smin(cone(p, A0, A1, 0.080, 0.062), cone(p, A1, A2, 0.062, 0.034), 0.03); e = smin(e, cone(p, A2, A3, 0.032, 0.005), 0.014); d = smin(d, e, 0.018)
     return d
 def cheveux(p):
-    m = miroir(p); c = crane(p); haut = smin(c - 0.048, ell(p, (0, 0.10, -0.03), (0.405, 0.325, 0.37)), 0.06)
-    nuque = ell(p, (0, -0.16, -0.14), (0.355, 0.235, 0.225)); d = smin(haut, nuque, 0.10)
-    coupe = np.maximum(frange(p[..., :2]), -(p[..., 2] - (0.02 + 0.10 * np.clip((p[..., 1] - 0.0) / 0.15, 0, 1))))
-    d = smax(d, -coupe, 0.022)
-    d = smax(d, -(sph(m, (0.40, -0.155, 0.04), 0.122)), 0.015)
-    # mèches bouclées sous les joues
-    for (x, y, z, r, s) in [(0.235, -0.335, 0.0, 0.050, 1), (0.315, -0.315, -0.05, 0.052, 1), (0.36, -0.27, -0.13, 0.055, 1), (0.13, -0.355, -0.10, 0.055, 1), (0.0, -0.37, -0.20, 0.06, 1), (0.24, -0.34, -0.20, 0.06, 1)]:
-        d = smin(d, cone(m, (x * 0.9, y + 0.09, z - 0.02), (x, y, z), r, r * 0.62), 0.03); d = smin(d, cone(m, (x, y, z), (x + 0.045, y - 0.012, z + 0.018), r * 0.62, 0.018), 0.012); d = smin(d, cone(m, (x + 0.045, y - 0.012, z + 0.018), (x + 0.058, y + 0.022, z + 0.022), 0.018, 0.011), 0.008)
-    return d
-def colle(p, region, bas, haut, k=0.010): return smax(np.maximum(crane(p) - haut, bas - crane(p)), np.maximum(region, 0.04 - p[..., 2]), k)
-SOURCIL = [(0.035, -0.052), (0.045, 0.012), (0.17, 0.062), (0.33, 0.098), (0.365, 0.062), (0.335, 0.055), (0.30, 0.03), (0.17, -0.004)]
-def oeil2(p): m = miroir(p)[..., :2]; q = (m - np.array([0.182, -0.075], f32)) / np.array([0.128, 0.092], f32); return np.maximum((L(q) - 1) * 0.095, poly(m, [(0.0, -0.30), (0.0, -0.04), (0.17, 0.02), (0.40, 0.075), (0.45, -0.30)]))
-def blanc(p): return colle(p, oeil2(p), -0.02, 0.012)
-def pupille(p): m = miroir(p)[..., :2]; r = np.maximum(L(m - np.array([0.150, -0.072], f32)) - 0.079, oeil2(p) + 0.004); return colle(p, r, -0.01, 0.020, 0.008)
-def paupiere(p): return colle(p, np.maximum(np.abs(oeil2(p) - 0.004) - 0.0065, -9), -0.02, 0.015, 0.006)
-def sourcil(p): return colle(p, poly(miroir(p)[..., :2], SOURCIL) - 0.007, -0.02, 0.060, 0.026)
-def ligne_nez(p): d = visage(p); return smax(np.maximum(d - 0.006, -0.012 - d), np.maximum(trait(p[..., :2], [(-0.028, -0.01), (-0.024, -0.045), (-0.012, -0.072), (-0.022, -0.10), (-0.026, -0.125), (-0.008, -0.143), (0.014, -0.146)], [0.002, 0.0045, 0.005, 0.005, 0.0055, 0.005, 0.002]), 0.2 - p[..., 2]), 0.004)
-def bouche_sourire(p): return colle(p, trait(p[..., :2], [(-0.055, -0.205), (-0.02, -0.215), (0.03, -0.212), (0.075, -0.192), (0.092, -0.176)], [0.004, 0.0075, 0.0085, 0.007, 0.003]), -0.01, 0.010, 0.005)
-def levre(p): return colle(p, poly(p[..., :2], [(-0.045, -0.207), (0.0, -0.204), (0.06, -0.196), (0.055, -0.222), (0.01, -0.236), (-0.03, -0.226)]) - 0.004, -0.01, 0.0075, 0.005)
-CRI = arc((-0.078, -0.192), 0.026, 210, 95, 5) + arc((0.078, -0.192), 0.026, 85, -30, 5) + arc((0, -0.225), 0.078, -15, -165, 12, 0.082)
+    m = miroir(p); d = smin(sup(p, (-0.006, -0.040, -0.012), (0.454, 0.408, 0.392), 2.5), sph(p, (0.140, 0.205, -0.02), 0.178), 0.06); d = smin(d, sph(p, (-0.155, 0.195, -0.02), 0.174), 0.06)
+    a = np.arctan2(p[..., 0], -p[..., 2]); u = np.clip((0.26 - p[..., 1]) / 0.40, 0, 1) * np.clip((0.12 - p[..., 2]) / 0.16, 0, 1); d = d + 0.0150 * u * np.sin(a * 11 + 1.4 * np.sin(p[..., 1] * 9.0 + a * 2))
+    d = smax(d, -0.315 - p[..., 1], 0.05); d = meches(p, d)
+    creux = np.maximum(ouverture(p[..., :2]), np.where(p[..., 1] > -0.09, 0.02, 0.075) - p[..., 2]); d = smax(d, -creux, 0.012)
+    return smax(d, -(ell(m, OREILLE, (0.134, 0.125, 0.105))), 0.012)
+def colle(p, region, bas, haut, k=0.010): d = crane(p); return smax(np.maximum(d - haut, bas - d), np.maximum(region, 0.04 - p[..., 2]), k)
+def cont(n): return lambda p: poly(p[..., :2], TR[n])
+def deux_(a, b): return lambda p: np.where(p[..., 0] < 0.03, poly(p[..., :2], TR[a]), poly(p[..., :2], TR[b]))
+r_oeil, r_pup, r_sour = deux_('oeilG', 'oeilD'), deux_('pupilleG', 'pupilleD'), deux_('sourcilG', 'sourcilD')
+def blanc(p): return colle(p, r_oeil(p), -0.02, 0.008, 0.005)
+def pupille(p): return colle(p, r_pup(p) - 0.001, -0.01, 0.014, 0.005)
+def paupiere(p): return colle(p, np.abs(r_oeil(p)) - 0.0052, -0.02, 0.012, 0.004)
+def sourcil(p):  # épais, en relief, la pointe dépasse du visage
+    d = crane(p); d2 = np.maximum(d, p[..., 2] * 0 - 9); z = np.maximum(d2 - 0.066, -0.02 - d2); return smax(z, np.maximum(r_sour(p) - 0.002, 0.06 - p[..., 2]), 0.018)
+def sourcil_trait(p): d = crane(p); return smax(np.maximum(d - 0.056, -0.02 - d), np.maximum(r_sour(p) - 0.0085, 0.05 - p[..., 2]), 0.004)
+def ligne_nez(p): d = visage(p); return smax(np.maximum(d - 0.005, -0.012 - d), np.maximum(trait(p[..., :2], TR['nez'], [0.002, 0.004, 0.0050, 0.0050, 0.0050, 0.0050, 0.0050, 0.0050, 0.0045, 0.002]), 0.2 - p[..., 2]), 0.003)
+r_lev = cont('levre')
+def bouche_sourire(p): return colle(p, np.maximum(np.abs(r_lev(p) - 0.003) - 0.0052, -9), -0.01, 0.010, 0.004)
+def levre(p): return colle(p, r_lev(p) - 0.004, -0.01, 0.0065, 0.004)
+CC = 0.018; CRI = arc((CC - 0.070, -0.283), 0.020, 210, 95, 5) + arc((CC + 0.080, -0.276), 0.022, 85, -30, 5) + arc((CC, -0.298), 0.080, -10, -170, 12, 0.056)
 def cri(p): return colle(p, poly(p[..., :2], CRI) - 0.009, -0.01, 0.009, 0.006)
-def cri_dents(p): return colle(p, np.maximum(poly(p[..., :2], CRI) + 0.001, -0.197 - p[..., 1]), -0.01, 0.017, 0.006)
-def cri_langue(p): q = p[..., :2] / np.array([1.25, 1.0], f32); return colle(p, np.maximum(L(q - np.array([0, -0.285], f32)) - 0.045, poly(p[..., :2], CRI) + 0.002), -0.01, 0.016, 0.006)
-def spirale(c, r0, r1, a0, a1, k=22): t = np.linspace(0, 1, k); a = np.radians(a0 + (a1 - a0) * t); q = r0 + (r1 - r0) * t; return [(c[0] + u * np.cos(v), c[1] + u * np.sin(v)) for u, v in zip(q, a)]
-def encre_boucles(p):
-    m = miroir(p)[..., :2]; d = np.minimum(trait(m, spirale((0.086, 0.100), 0.027, 0.004, 100, -330), 0.0042), trait(m, spirale((0.245, 0.077), 0.025, 0.004, 100, -330), 0.0042)); c = cheveux(p); return smax(np.maximum(c - 0.0045, -0.01 - c), np.maximum(d, 0.1 - p[..., 2]), 0.003)
-def boucle(p): m = miroir(p); return smin(sph(m, (0.392, -0.262, 0.115), 0.022), cone(m, (0.392, -0.275, 0.115), (0.392, -0.335, 0.115), 0.013, 0.027), 0.012)
+def cri_dents(p): return colle(p, np.maximum(poly(p[..., :2], CRI) + 0.001, -0.286 - p[..., 1]), -0.01, 0.017, 0.005)
+def cri_langue(p): q = p[..., :2] / np.array([1.25, 1.0], f32); return colle(p, np.maximum(L(q - np.array([CC / 1.25, -0.352], f32)) - 0.036, poly(p[..., :2], CRI) + 0.002), -0.01, 0.016, 0.006)
+def encre_frange(p): c = cheveux(p); return smax(np.maximum(c - 0.0035, -0.012 - c), np.maximum(np.abs(ouverture(p[..., :2])) - 0.0058, np.maximum(0.12 - p[..., 2], np.abs(p[..., 0]) - 0.30)), 0.003)
+def boucle(p): m = miroir(p); return smin(cone(m, (0.370, -0.268, 0.118), (0.369, -0.335, 0.124), 0.015, 0.018), ell(m, (0.369, -0.384, 0.124), (0.046, 0.043, 0.040)), 0.008)
 
 # ---------- corps ----------
 def cote(f): return lambda p: f(miroir(p))
@@ -116,7 +121,7 @@ def bras(m):
 def jambe(m):
     d = cone(m, UL + [0.004, 0.0, 0.0], LE, 0.089, 0.060); d = smin(d, ell(m, UL * 0.45 + LE * 0.55 + [0.004, 0.02, 0.018], (0.074, 0.13, 0.072)), 0.04)
     d = smin(d, cone(m, LE, PI, 0.061, 0.046), 0.03); return smin(d, ell(m, LE * 0.62 + PI * 0.38 + [0.004, 0, -0.022], (0.058, 0.095, 0.058)), 0.03)
-def combi(p): m = miroir(p); return smin(smin(torse(p), bras(m), 0.05), jambe(m), 0.045)
+def combi(p): m = miroir(p); y = p[..., 1]; return smax(smin(smin(torse(p), bras(m), 0.05), jambe(m), 0.045), np.minimum(y - 0.24, 0.74 - y), 0.01)  # rien sous le pantalon
 def peau_cou(p): return cone(p, CO + [0, -0.03, 0.004], P['Head'] + [0, 0.06, 0], 0.062, 0.060)
 def main(m):
     d = ell(m, MA + [0.058, 0, 0.0], (0.062, 0.031, 0.062)); d = smin(d, cone(m, MA + [-0.02, 0, 0], MA + [0.04, 0, 0], 0.036, 0.034), 0.03)
@@ -124,69 +129,74 @@ def main(m):
         a, b, c = (P[f'LeftHand{k}{i}'] for i in '123'); e = c + (c - b) * 0.95; d = smin(d, cone(m, a - [0.012, 0, 0], b, 0.027, 0.026), 0.016); d = smin(d, cone(m, b, e, 0.026, 0.022), 0.012)
     a, b, c = (P[f'LeftHandThumb{i}'] for i in '123'); d = smin(d, cone(m, a, b, 0.029, 0.027), 0.025); return smin(d, cone(m, b, c + (c - b) * 0.8, 0.027, 0.023), 0.014)
 
-# armure +3 : plastron rayé comme le maillot de KOBE, épaulière piano, épaulière à lames, bottes montantes
-def plast(p): return torse(p) - 0.024
-def bord_pl(p):  # négatif dans la découpe du plastron
-    m = miroir(p); x = m[..., 0]; bas_ = (yB - 0.035 + 0.10 * np.maximum(x - 0.02, 0) * 1.0) - p[..., 1]; haut = p[..., 1] - (S2[1] + 0.112 - 0.5 * np.maximum(0.105 - x, 0) * np.where(p[..., 2] > -0.02, 1.0, 0.25))
-    em = -(np.sqrt((m[..., 1] - A[1] + 0.012) ** 2 + (m[..., 2] - A[2]) ** 2 + np.maximum(0, 0.150 - x) ** 2 * 3) - 0.082); return smax(smax(bas_, haut, 0.02), em, 0.02)
+# tenue de combat +3 : veste croisée bleue à revers en touches de piano, pantalon ample, ceinture verte, baskets.
+# La cape et les pans de la ceinture ne sont pas ici : ce sont de vrais tissus simulés dans monde/tissu.js.
 def coque(d, a, b): return np.maximum(d - b, a - d)
-def plastron(p): return smax(coque(torse(p), 0.004, 0.026), bord_pl(p), 0.010)
-GL = 0.36
+def tube(p, Y, RX, RZ, zc=-0.02):  # section ovale qui varie avec la hauteur
+    y = p[..., 1]; rx, rz = np.interp(y, Y, RX), np.interp(y, Y, RZ); return (np.sqrt((p[..., 0] / rx) ** 2 + ((p[..., 2] - zc) / rz) ** 2) - 1) * np.minimum(rx, rz) * 0.92
+yBas, yCe = 0.545, 0.705
+def plis(p, f, k): a = np.arctan2(p[..., 0], p[..., 2] + 0.02); return np.sin(a * f + p[..., 1] * k)
+def tronc(p):
+    y = p[..., 1]; d = tube(p, [0.53, 0.62, 0.69, 0.74, 0.84, 0.93, 1.00, 1.05, 1.10], [0.262, 0.222, 0.163, 0.150, 0.172, 0.190, 0.165, 0.10, 0.07], [0.212, 0.182, 0.136, 0.124, 0.138, 0.142, 0.122, 0.088, 0.07])
+    return d + 0.0050 * plis(p, 9, 14) * np.clip((0.68 - y) / 0.08, 0, 1) + 0.0035 * np.sin(y * 62 + np.abs(p[..., 0]) * 30) * np.clip(1 - np.abs(y - 0.775) / 0.05, 0, 1)
+MC = FA + (MA - FA) * 0.44
+def manche_(m):
+    d = cone(m, A + [-0.035, 0.022, 0], FA, 0.080, 0.086); d = smin(d, cone(m, FA, MC, 0.086, 0.104), 0.04); x = m[..., 0]; c = np.clip(1 - np.abs(x - FA[0]) / 0.055, 0, 1); return d + 0.0045 * np.sin(x * 105 + m[..., 1] * 34) * c
+def veste_d(p): m = miroir(p); return smin(tronc(p), manche_(m), 0.055)
+COL = np.array([(-0.070, 0.700, 0.112), (-0.040, 0.780, 0.118), (0.006, 0.862, 0.121), (0.052, 0.940, 0.112), (0.086, 1.012, 0.066), (0.092, 1.056, 0.0), (0.060, 1.086, -0.072), (0.0, 1.096, -0.098), (-0.060, 1.086, -0.072), (-0.092, 1.056, 0.0), (-0.086, 1.012, 0.066), (-0.052, 0.940, 0.112), (-0.016, 0.880, 0.120), (0.010, 0.842, 0.116)], f32)
+def ruban(p):  # le long du revers : distance au tracé, position le long, écart sur le côté
+    best = np.full(p.shape[:-1], 9.0, f32); S_ = np.zeros_like(best); T_ = np.zeros_like(best); s0 = 0.0
+    for k in range(len(COL) - 1):
+        a, b_ = COL[k], COL[k + 1]; e = b_ - a; l = float(np.sqrt(e @ e)); e = e / l; mi = (a + b_) / 2; n = np.array([mi[0], 0.25 * abs(mi[2]), mi[2] + 0.02]); lat = np.cross(e, n); lat /= np.sqrt(lat @ lat); t = np.clip((p - a) @ e.astype(f32), 0, l); q = p - a - t[..., None] * e.astype(f32); d = L(q); g = d < best; best = np.where(g, d, best); S_ = np.where(g, s0 + t, S_); T_ = np.where(g, q @ lat.astype(f32), T_); s0 += l
+    return best, S_, T_
+def vcol(p):  # négatif dans l'encolure ouverte
+    x, y = p[..., 0], p[..., 1]; return np.where(p[..., 2] > -0.06, np.maximum(np.abs(x) - np.interp(y, [0.86, 0.94, 1.012, 1.06], [0.0, 0.050, 0.084, 0.095]), 0.86 - y), 1.085 - y)
+def fentes(p): x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]; b = 0.672 - y; return np.minimum(np.maximum(np.abs(p[..., 0] + 0.020) - 0.42 * b, -z), np.abs(z + 0.02) - 0.30 * b)
+def veste(p):
+    d = veste_d(p); d = np.maximum(d, -(d + 0.016)); m = miroir(p); x = m[..., 0]; d = smax(d, yBas - p[..., 1], 0.010); d = smax(d, x - MC[0], 0.010); d = smax(d, -np.where(p[..., 1] < 0.672, fentes(p), 9.0), 0.008); return smax(d, -vcol(p), 0.006)
+def surf(p): return coque(veste_d(p), -0.006, 0.013)
+def revers(p): b, s_, t = ruban(p); return smax(surf(p), np.maximum(b - 0.034, yCe - 0.01 - p[..., 1]), 0.008)
+PT = 0.0385
+def revers_noires(p):
+    b, s_, t = ruban(p); k = np.floor(s_ / PT + 0.5); f = np.abs(s_ - k * PT); v_ = np.mod(k, 7); f = np.where((v_ == 2) | (v_ == 6), 9.0, f); return smax(coque(veste_d(p), 0.004, 0.0195), np.maximum(np.maximum(np.maximum(f - 0.0108, b - 0.0335), t - 0.004), yCe - p[..., 1]), 0.004)
+def revers_traits(p): b, s_, t = ruban(p); f = np.abs(s_ - np.floor(s_ / PT + 0.5) * PT); return smax(coque(veste_d(p), 0.004, 0.0145), np.maximum(np.maximum(f - 0.0017, b - 0.032), yCe - p[..., 1]), 0.002)
+def ourlets(p): m = miroir(p); d = veste_d(p); a = np.abs(m[..., 0] - MC[0] + 0.012) - 0.010; return smax(coque(d, -0.012, 0.0075), a, 0.006)
+def bandes_m(p): x = miroir(p)[..., 0]; a = np.minimum(np.abs(x - MC[0] + 0.044), np.abs(x - MC[0] + 0.070)) - 0.0075; return smax(coque(veste_d(p), -0.004, 0.0050), a, 0.004)
 def glyphe(xy, c, s):  # « +3 »
     q = (xy - np.array(c, f32)) / s; plus = np.minimum(np.maximum(np.abs(q[..., 0] + 0.62) - 0.40, np.abs(q[..., 1]) - 0.135), np.maximum(np.abs(q[..., 0] + 0.62) - 0.135, np.abs(q[..., 1]) - 0.40))
     t = trait(q, arc((0.42, 0.31), 0.29, 155, -88, 14) + arc((0.42, -0.31), 0.33, 88, -155, 16), 0.145); return np.minimum(plus, t) * s
-EMB = (0.004, S2[1] + 0.012)
-def embleme(p): return smax(np.maximum(coque(torse(p), 0.01, 0.036), 0.0 - p[..., 2]), glyphe(p[..., :2], EMB, 0.072), 0.005)
-def rayures(p):
-    x = p[..., 0]; r = np.abs(np.mod(x + 0.0185, 0.037) - 0.0185) - 0.0052; av = -(glyphe(p[..., :2], EMB, 0.072) - 0.013); av = np.where(p[..., 2] > 0, av, -9); return smax(coque(torse(p), 0.01, 0.0285), np.maximum(np.maximum(r, av), bord_pl(p) + 0.013), 0.003)
-def liseré(p): return smax(coque(torse(p), 0.004, 0.034), np.abs(bord_pl(p) + 0.004) - 0.0085, 0.008)
-def abdos(p):
-    y = p[..., 1]; h = 0.040; k = np.mod(y - HI[1] - 0.03, h) - h / 2; g = np.abs(k) - h * 0.40; return smax(coque(torse(p), 0.0, 0.013), np.maximum(np.maximum(g, y - yB + 0.0), HI[1] + 0.03 - y), 0.008)
-def ceinture(p): y = p[..., 1] - HI[1] - 0.012 + 0.10 * np.abs(p[..., 2]) * 0; return smax(coque(torse(p), 0.0, 0.026), np.abs(y) - 0.022, 0.012)
-def gemme(p): return ell(p, (0, HI[1] + 0.012, 0.118), (0.036, 0.030, 0.020))
-def boucle_c(p): return smax(ell(p, (0, HI[1] + 0.012, 0.104), (0.052, 0.044, 0.022)), 0.0 - p[..., 2], 0.01)
-def pans(p):  # pans de tissu sur les hanches
-    m = miroir(p); u = np.clip((HI[1] - m[..., 1]) / 0.20, 0, 1); a = np.arctan2(m[..., 0], m[..., 2]); r = np.sqrt((m[..., 0] / 1.12) ** 2 + (m[..., 2] + 0.018) ** 2); ep = np.abs(r - (0.112 + 0.050 * u + 0.006 * np.sin(a * 11) * u)) - 0.0075
-    lon = np.where(a > 1.9, 0.24, 0.165) ; sec = np.maximum(0.50 - a, -9); vert = np.maximum(m[..., 1] - HI[1] - 0.012, HI[1] - lon * np.clip((a - 0.25) / 0.8, 0.45, 1) - m[..., 1]); return smax(np.maximum(ep, sec * 0.12), vert, 0.010)
-CE = A + np.array([0.020, 0.012, 0.0])
-def dome(p, s, r, e): q = p.copy(); q[..., 0] = q[..., 0] * s; d = ell(q, CE, r); return q, np.maximum(d - e, -0.014 - d)
-RP = (0.108, 0.094, 0.104)
-def coupe_ep(q): return np.maximum((CE[1] - 0.012 - 0.35 * (q[..., 0] - CE[0])) - q[..., 1], (CE[0] - 0.072) - q[..., 0])
-def ep_piano(p): q, d = dome(p, 1, RP, 0.006); return smax(d, coupe_ep(q), 0.012)
-def az(q): v = q - CE.astype(f32); a = np.arctan2(v[..., 2], v[..., 0] + 0.02); h = np.arctan2(v[..., 1] / RP[1], np.sqrt(((v[..., 0]) / RP[0]) ** 2 + (v[..., 2] / RP[2]) ** 2)); return v, a, h
-PAS = np.pi / 7
-def ep_noires(p):
-    q, d = dome(p, 1, RP, 0.018); v, a, h = az(q); k = np.floor(a / PAS + 0.5); f = np.abs(a - k * PAS); ray = np.sqrt(v[..., 0] ** 2 + v[..., 2] ** 2); vide = np.mod(k + 7, 7); r = np.where((vide == 2) | (vide == 6), 9.0, f * ray - 0.0105)
-    return smax(d, np.maximum(np.maximum(r, (0.62 - h) * 0.09), np.maximum((h - 1.22) * 0.09, coupe_ep(q) + 0.012)), 0.006)
-def ep_fentes(p):
-    q, d = dome(p, 1, RP, 0.0085); v, a, h = az(q); f = np.abs(a - np.floor(a / PAS + 0.5) * PAS); ray = np.sqrt(v[..., 0] ** 2 + v[..., 2] ** 2); return smax(d, np.maximum(np.maximum(f * ray - 0.0022, (h - 1.25) * 0.09), coupe_ep(q) + 0.004), 0.002)
-RB = (0.106, 0.100, 0.106)
-def ep_lisse(p): q, d = dome(p, -1, RB, 0.006); return smax(d, coupe_ep(q), 0.012)
-def ep_nervures(p):  # trois bandes en relief, comme des lames superposées
-    q, d = dome(p, -1, RB, 0.017); v = q - CE.astype(f32); h = np.arctan2(v[..., 1] / RB[1], np.sqrt((v[..., 0] / RB[0]) ** 2 + (v[..., 2] / RB[2]) ** 2)); r = np.minimum(np.minimum(np.abs(h - 0.22), np.abs(h - 0.60)), np.abs(h - 0.98)) - 0.085; return smax(d, np.maximum(r * 0.095, coupe_ep(q) + 0.010), 0.006)
-def ep_gemme(p): q = p.copy(); q[..., 0] = -q[..., 0]; return ell(q, CE + np.array([0.004, RB[1] + 0.002, 0.0]), (0.026, 0.014, 0.026))
-def ep_lisere(p):
-    s = np.where(p[..., 0] > 0, 1, -1); q = p.copy(); q[..., 0] = np.abs(q[..., 0]); d = np.where(p[..., 0] > 0, ell(q, CE, RP), ell(q, CE, RB)); return smax(np.maximum(d - 0.013, -0.018 - d), np.abs(coupe_ep(q) + 0.003) - 0.009, 0.007)
-def gant(m):
-    a = FA + (MA - FA) * 0.12; b_ = FA + (MA - FA) * 0.92; d = cone(m, a, b_, 0.066, 0.052); d = smax(d, np.maximum(a[0] - 0.0 - m[..., 0], m[..., 0] - b_[0] - 0.012), 0.014); return np.maximum(d, -(cone(m, FA, MA, 0.040, 0.030)))
-def gant_bord(m): c = FA + (MA - FA) * 0.12; q = m - c.astype(f32); return smax(np.abs(np.sqrt(q[..., 1] ** 2 + q[..., 2] ** 2) - 0.064) - 0.013, np.abs(q[..., 0]) - 0.012, 0.010)
-def gant_plaque(m): c = FA + (MA - FA) * 0.55; return smax(cone(m, FA + (MA - FA) * 0.12, FA + (MA - FA) * 0.92, 0.077, 0.063), np.maximum(np.maximum(np.abs(m[..., 0] - c[0]) - 0.055, c[1] + 0.022 - m[..., 1]), -(cone(m, FA, MA, 0.050, 0.045))), 0.012)
-def gant_gemme(m): c = FA + (MA - FA) * 0.55; return ell(m, c + [0, 0.066, 0], (0.021, 0.013, 0.021))
-def genou(m): return smax(ell(m, LE + [0.004, 0.012, 0.030], (0.066, 0.078, 0.060)), 0.012 + LE[2] - m[..., 2], 0.012)
-def genou_bord(m): return smax(coque(ell(m, LE + [0.004, 0.012, 0.030], (0.066, 0.078, 0.060)), -0.006, 0.007), np.abs(0.016 + LE[2] - m[..., 2]) - 0.009, 0.007)
-def genou_gem(m): return smax(ell(m, LE + [0.004, 0.012, 0.030], (0.068, 0.080, 0.064)), np.maximum(np.abs(m[..., 0] - LE[0] - 0.004) + np.abs(m[..., 1] - LE[1] - 0.012) * 0.7 - 0.026, LE[2] + 0.03 - m[..., 2]), 0.006)
-def bande(m):
-    d = jambe(m); a = UL + [0.09, 0, 0]; return smax(coque(d, -0.004, 0.0055), np.maximum(np.maximum(np.abs(m[..., 2] - (UL[2] + 0.004)) - 0.013, UL[0] + 0.02 + (UL[1] - m[..., 1]) * 0.18 - m[..., 0]), np.maximum(m[..., 1] - UL[1] - 0.03, 0.27 - m[..., 1])), 0.004)
-yCh = PI[1] + 0.135
+EMB = (0.110, 0.855)
+def embleme(p): return smax(np.maximum(coque(veste_d(p), -0.002, 0.011), 0.0 - p[..., 2]), glyphe(p[..., :2], EMB, 0.042), 0.004)
+def ceinture(p): y = p[..., 1] - yCe - 0.010 * np.sin(p[..., 0] * 9); a = np.abs(np.abs(y) - 0.0165) - 0.0155; return smax(coque(tronc(p), -0.004, 0.0225), a, 0.010)
+def noeud(p):
+    d = smin(ell(p, (0.0, yCe, 0.140), (0.036, 0.030, 0.026)), cone(p, (-0.045, yCe + 0.022, 0.122), (0.045, yCe - 0.022, 0.130), 0.021, 0.021), 0.010); return smin(d, cone(p, (0.040, yCe + 0.018, 0.122), (-0.040, yCe - 0.020, 0.130), 0.019, 0.019), 0.006)
+# pantalon : très large au genou, resserré à la cheville
+JY = [0.150, 0.170, 0.200, 0.250, 0.340, 0.440, 0.540, 0.640, 0.720]
+def pantalon(p):
+    m = miroir(p); y = m[..., 1]; cx, cz = np.interp(y, [0.133, 0.411, 0.667], [0.213, 0.170, 0.100]), np.interp(y, [0.133, 0.411, 0.667], [-0.058, -0.012, -0.018]); r = np.interp(y, JY, [0.076, 0.080, 0.114, 0.140, 0.146, 0.130, 0.097, 0.074, 0.055]); X, Z = m[..., 0] - cx, m[..., 2] - cz
+    a = np.arctan2(X, Z); R_ = np.sqrt(X ** 2 + Z ** 2); bas_ = np.clip((0.46 - y) / 0.2, 0, 1); d = (R_ - r) * 0.90 + 0.0135 * np.abs(np.sin(a * 3.5 + 1.6 * np.sin(y * 10 + 1) + 0.6)) ** 0.7 * (0.35 + 0.65 * bas_) - 0.006 + 0.0070 * np.sin(y * 58 + a * 2.0) * np.clip(1 - np.abs(y - 0.215) / 0.060, 0, 1)
+    d = smin(d, smax(tube(p, [0.55, 0.62, 0.70, 0.78], [0.150, 0.172, 0.150, 0.110], [0.120, 0.135, 0.118, 0.095]), 0.585 - y, 0.02), 0.04); return smax(smax(d, 0.152 - y, 0.012), y - 0.72, 0.01)
+def cheville(m): c = PI + [0, 0.026, 0.004]; q = m - c.astype(f32); return smax(np.abs(np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2) - 0.070) - 0.013, np.abs(q[..., 1]) - 0.017, 0.011)
+def bandage(m):  # bandes enroulées sur l'avant-bras
+    a, b_ = FA + (MA - FA) * 0.30, FA + (MA - FA) * 0.97; d = cone(m, a, b_, 0.056, 0.047) - 0.0030 * np.abs(np.sin(m[..., 0] * 98 + np.arctan2(m[..., 1] - A[1], m[..., 2] - A[2]) * 0.5)); return smax(d, np.maximum(a[0] - m[..., 0], m[..., 0] - b_[0]), 0.010)
+def poignet(m): c = FA + (MA - FA) * 0.94; q = m - c.astype(f32); return smax(np.abs(np.sqrt(q[..., 1] ** 2 + q[..., 2] ** 2) - 0.050) - 0.011, np.abs(q[..., 0]) - 0.011, 0.009)
+# rouleau de tissu qui porte la cape, de l'épaule gauche à l'omoplate droite, et son attache
+ROU = [(0.128, 0.945, 0.118), (0.158, 1.012, 0.062), (0.158, 1.052, -0.022), (0.118, 1.058, -0.108), (0.030, 1.046, -0.150), (-0.070, 1.036, -0.140), (-0.120, 1.022, -0.108)]
+def rouleau(p):
+    d = np.full(p.shape[:-1], 9.0, f32); rr = [0.026, 0.040, 0.046, 0.046, 0.042, 0.036, 0.020]
+    for k in range(6): d = smin(d, cone(p, ROU[k], ROU[k + 1], rr[k], rr[k + 1]), 0.02)
+    return d + 0.0042 * np.sin(p[..., 0] * 80 + p[..., 1] * 95 + p[..., 2] * 60)
+def attache(p): return ell(p, (0.124, 0.940, 0.142), (0.027, 0.027, 0.016))
+def attache_b(p): q = p - np.array([0.124, 0.940, 0.136], f32); return smax(L(q[..., :2]) - 0.037, np.abs(q[..., 2]) - 0.011, 0.009)
+yCh = PI[1] + 0.012
 SX = PI[0] * 0.5 + OR[0] * 0.5
 def botte(m):
-    d = cone(m, PI + [0, 0.13, 0], PI + [0, 0.0, 0.0], 0.068, 0.060); d = smin(d, ell(m, (SX, 0.062, PI[2] + 0.055), (0.066, 0.062, 0.128)), 0.05); d = smin(d, ell(m, (SX, 0.052, OR[2] + 0.052), (0.068, 0.050, 0.075)), 0.04); d = smax(d, 0.026 - m[..., 1], 0.012); return smax(d, m[..., 1] - yCh, 0.012)
-def semelle(m): q = m.copy(); q[..., 1] = 0.05; d = smin(ell(q, (SX, 0.05, PI[2] + 0.052), (0.074, 0.062, 0.136)), ell(q, (SX, 0.05, OR[2] + 0.052), (0.075, 0.05, 0.083)), 0.04); return smax(d, np.abs(m[..., 1] - 0.017) - 0.017, 0.012)
-def botte_bout(m): return smax(coque(botte(m), -0.01, 0.008), np.maximum(OR[2] + 0.052 - m[..., 2], 0.034 - m[..., 1]), 0.008)
-def botte_bord(m): q = m - (PI + [0, 0, 0]).astype(f32); return smax(np.abs(np.sqrt(q[..., 0] ** 2 + q[..., 2] ** 2) - 0.066) - 0.014, np.abs(m[..., 1] - yCh + 0.004) - 0.015, 0.012)
+    d = cone(m, PI + [0, 0.13, 0], PI + [0, 0.0, 0.0], 0.066, 0.062); d = smin(d, ell(m, (SX, 0.064, PI[2] + 0.055), (0.070, 0.064, 0.132)), 0.05); d = smin(d, ell(m, (SX, 0.056, OR[2] + 0.056), (0.074, 0.054, 0.080)), 0.04); d = smax(d, 0.026 - m[..., 1], 0.012); return smax(d, m[..., 1] - yCh, 0.012)
+def semelle(m): q = m.copy(); q[..., 1] = 0.05; d = smin(ell(q, (SX, 0.05, PI[2] + 0.052), (0.080, 0.062, 0.142)), ell(q, (SX, 0.05, OR[2] + 0.056), (0.082, 0.05, 0.090)), 0.04); return smax(d, np.abs(m[..., 1] - 0.018) - 0.018, 0.012)
+def botte_bout(m): return smax(coque(botte(m), -0.01, 0.008), np.maximum(OR[2] + 0.056 - m[..., 2], 0.034 - m[..., 1]), 0.008)
 def lacets(m):
     d = np.full(m.shape[:-1], 9.0, f32)
-    for y in (0.098, 0.124, 0.150, 0.176): d = np.minimum(d, np.abs(m[..., 1] - y - 0.10 * (0.04 - np.abs(m[..., 0] - SX))) - 0.0055)
+    for y in (0.096, 0.118, 0.140): d = np.minimum(d, np.abs(m[..., 1] - y - 0.10 * (0.04 - np.abs(m[..., 0] - SX))) - 0.0040)
     return smax(coque(botte(m), -0.004, 0.009), np.maximum(np.maximum(d, np.abs(m[..., 0] - SX) - 0.036), PI[2] + 0.02 - m[..., 2]), 0.004)
 
 # ---------- maillage ----------
@@ -194,6 +204,7 @@ def mailler(f, lo, hi, pas, cible):
     lo = np.array(lo, float) - 3 * pas; hi = np.array(hi, float) + 3 * pas; n = np.ceil((hi - lo) / pas).astype(int) + 1
     ax = [(lo[k] + np.arange(n[k]) * pas).astype(f32) for k in range(3)]; V = np.empty(n, f32)
     for i in range(0, n[0], 24): g = np.stack(np.meshgrid(ax[0][i:i + 24], ax[1], ax[2], indexing='ij'), -1); V[i:i + 24] = f(g)
+    if V.min() > 0: raise ValueError('volume vide ' + getattr(f, '__qualname__', '?') + ' ' + str(V.min()))
     v, t, _, _ = marching_cubes(V, 0.0); v = v * pas + lo; t = t[:, ::-1]
     if len(t) > cible: v, t = fast_simplification.simplify(v.astype(f32), t.astype(np.int32), target_count=cible, agg=4)
     e = pas * 0.6; v = v.astype(f32); g = np.stack([f(v + np.eye(3, dtype=f32)[k] * e) - f(v - np.eye(3, dtype=f32)[k] * e) for k in range(3)], -1); g /= np.maximum(L(g), 1e-9)[:, None]
@@ -230,41 +241,48 @@ def w_main(v, o):
     dF = np.minimum(dF, dist(P[c + 'Hand'], P[c + 'HandMiddle1'], 0.045)); th = 1 / (1 + np.exp(np.clip((dT - dF) / 0.0045, -40, 40)))
     fi = [k for k, q in enumerate(o) if any(d in q for d in ('Index', 'Middle', 'Ring'))]; ti = [k for k, q in enumerate(o) if 'Thumb' in q]; W[:, fi] = poids(v, [o[k] for k in fi], 9) * (t * (1 - th))[:, None]; W[:, ti] = pc * th[:, None]; W[:, 0] = 1 - W.sum(1); return W
 def w_botte(v, o): t = np.clip((v[:, 2] - (OR[2] - 0.012)) / 0.03, 0, 1); h = np.clip((v[:, 1] - (PI[1] + 0.02)) / 0.05, 0, 1); return np.stack([h, (1 - h) * (1 - t), (1 - h) * t], 1)
-def w_pans(v):
-    f = 1 / (1 + np.exp(-v[:, 0] / 0.02)); u = np.clip((HI[1] - v[:, 1]) / 0.16, 0, 1) * 0.55 * np.clip((v[:, 2] + 0.10) / 0.12, 0, 1); return np.stack([1 - u, u * f, u * (1 - f)], 1), ['Hips', 'LeftUpLeg', 'RightUpLeg']
+HAUT = ['Hips', 'Spine', 'Spine1', 'Spine2'] + [c + o for c in ('Left', 'Right') for o in ('Shoulder', 'Arm', 'ForeArm')]
+def w_veste(v):  # buste et manches ; sous la ceinture, le bas de veste suit un peu les cuisses
+    W = poids(v, HAUT, 6); G = np.array([o.startswith('Left') for o in HAUT]); D = np.array([o.startswith('Right') for o in HAUT]); f = 1 / (1 + np.exp(-v[:, 0] / 0.012)); W[:, G] *= f[:, None]; W[:, D] *= (1 - f)[:, None]
+    B = np.array([o in ('Hips', 'Spine', 'Spine1', 'Spine2') for o in HAUT]); cote_ = np.clip((np.abs(v[:, 0]) - 0.10) / 0.09, 0, 1) * np.clip((v[:, 1] - 0.82) / 0.08, 0, 1); W[:, ~B] *= cote_[:, None] + 1e-6; W /= W.sum(1, keepdims=True)
+    u = np.clip((0.690 - v[:, 1]) / 0.11, 0, 1) * 0.92; g = 1 / (1 + np.exp(-v[:, 0] / 0.02)); W = W * (1 - u)[:, None]; return np.concatenate([W, (u * g)[:, None], (u * (1 - g))[:, None]], 1), HAUT + ['LeftUpLeg', 'RightUpLeg']
+BASP = ['Hips', 'LeftUpLeg', 'LeftLeg', 'RightUpLeg', 'RightLeg']
+def w_pant(v):
+    W = poids(v, BASP, 4); f = 1 / (1 + np.exp(-v[:, 0] / 0.014)); W[:, 1:3] *= f[:, None]; W[:, 3:] *= (1 - f)[:, None]; h = np.clip((v[:, 1] - 0.56) / 0.14, 0, 1); W[:, 0] = 0; W /= W.sum(1, keepdims=True); W *= (1 - h)[:, None]; W[:, 0] = h; return W, BASP
 
 lh = lambda f: (lambda p: f(tl(p)) * E); T_lo, T_hi = CT + np.array([-0.55, -0.46, -0.45]) * E, CT + np.array([0.55, 0.46, 0.47]) * E
 def zone(x0, y0, z0, x1, y1, z1): return CT + np.array([x0, y0, z0]) * E, CT + np.array([x1, y1, z1]) * E
 tete = fixe('Head'); buste = lambda v: deux(v, 'Spine2', 'Spine1', S1[1] - 0.01, S2[1] - 0.01); abd = lambda v: (poids(v, ['Hips', 'Spine', 'Spine1'], 5), ['Hips', 'Spine', 'Spine1'])
 ep = symetrique(lambda v, o: np.tile([0.62, 0.38], (len(v), 1)), ['Shoulder', 'Arm']); ab = symetrique(lambda v, o: np.ones((len(v), 1)), ['ForeArm']); bt = symetrique(w_botte, ['Leg', 'Foot', 'ToeBase'])
-jm = symetrique(lambda v, o: poids(v, o, 6), ['UpLeg', 'Leg']); gn = symetrique(lambda v, o: np.tile([0.45, 0.55], (len(v), 1)), ['UpLeg', 'Leg']); tor = ((-0.24, HI[1] - 0.12, -0.18), (0.24, CO[1] + 0.12, 0.18)); mx = MA[0] + 0.24
+jm = symetrique(lambda v, o: poids(v, o, 6), ['UpLeg', 'Leg']); gn = symetrique(lambda v, o: np.tile([0.45, 0.55], (len(v), 1)), ['UpLeg', 'Leg']); tor = ((-0.24, HI[1] - 0.14, -0.20), (0.24, CO[1] + 0.12, 0.20)); vz = ((-MC[0] - 0.02, yBas - 0.01, -0.21), (MC[0] + 0.02, CO[1] + 0.08, 0.19)); mx = MA[0] + 0.24
 bo = ((-0.32, -0.01, -0.2), (0.32, yCh + 0.03, 0.24)); gz = ((-MA[0] - 0.03, FA[1] - 0.10, FA[2] - 0.10), (MA[0] + 0.03, FA[1] + 0.10, FA[2] + 0.10)); ez = ((-A[0] - 0.16, A[1] - 0.10, A[2] - 0.13), (A[0] + 0.16, A[1] + 0.13, A[2] + 0.13))
 q = float(os.environ.get('Q', 1))
 # nom, couleur, volume, boîte, pas, triangles, poids
 PIECES = [
- ('peau', '#f7bd86', lh(visage), (T_lo, T_hi), 0.0062, 6000, tete), ('cheveux', '#5a3013', lh(cheveux), (T_lo, T_hi), 0.0056, 12000, tete),
- ('oeil', '#ffffff', lh(blanc), zone(-0.36, -0.2, 0.05, 0.36, 0.05, 0.4), 0.0040, 2600, tete), ('noir', '#120d10', lh(pupille), zone(-0.30, -0.2, 0.1, 0.30, 0.05, 0.42), 0.0038, 2200, tete),
- ('noir', '#120d10', lh(paupiere), zone(-0.36, -0.2, 0.05, 0.36, 0.06, 0.4), 0.0034, 3600, tete), ('noir', '#120d10', lh(sourcil), zone(-0.42, -0.1, 0.0, 0.42, 0.14, 0.45), 0.0042, 3000, tete),
- ('noir', '#120d10', lh(ligne_nez), zone(-0.06, -0.17, 0.25, 0.05, 0.02, 0.45), 0.0024, 900, tete), ('boucle', '#7fb6ff', lh(boucle), zone(-0.46, -0.40, 0.05, 0.46, -0.22, 0.18), 0.0040, 1200, tete),
- ('noir@sourire', '#120d10', lh(bouche_sourire), zone(-0.1, -0.26, 0.2, 0.13, -0.14, 0.42), 0.0026, 700, tete), ('levre@sourire', '#c1283a', lh(levre), zone(-0.1, -0.27, 0.2, 0.13, -0.14, 0.42), 0.0026, 600, tete),
- ('gorge@cri', '#4a0d16', lh(cri), zone(-0.16, -0.36, 0.15, 0.16, -0.12, 0.42), 0.0036, 900, tete), ('oeil@cri', '#ffffff', lh(cri_dents), zone(-0.16, -0.24, 0.15, 0.16, -0.12, 0.42), 0.0030, 700, tete), ('langue@cri', '#ff5a78', lh(cri_langue), zone(-0.12, -0.36, 0.15, 0.12, -0.20, 0.42), 0.0030, 500, tete),
- ('combi', '#262a40', combi, ((-MA[0] - 0.05, 0.06, -0.2), (MA[0] + 0.05, CO[1] + 0.12, 0.2)), 0.0062, 11000, w_combi), ('peau', '#f7bd86', peau_cou, ((-0.1, CO[1] - 0.12, -0.12), (0.1, P['Head'][1] + 0.1, 0.12)), 0.0066, 500, lambda v: (poids(v, ['Spine2', 'Neck'], 6), ['Spine2', 'Neck'])),
- ('peau', '#f7bd86', cote(main), ((-mx, MA[1] - 0.09, MA[2] - 0.14), (mx, MA[1] + 0.07, MA[2] + 0.19)), 0.0052, 6500, symetrique(w_main, DOIGTS)),
- ('plastron', '#1d2f8f', plastron, tor, 0.0046, 5000, buste), ('raie', '#8fc4ff', rayures, tor, 0.0032, 7000, buste), ('vert', '#22c767', liseré, tor, 0.0038, 4200, buste), ('lueur', '#7dffa6', embleme, ((-0.12, S2[1] - 0.06, 0), (0.12, S2[1] + 0.08, 0.16)), 0.0024, 3600, buste),
- ('acier', '#4b5272', abdos, tor, 0.0042, 5000, abd), ('ceinture', '#ff7f32', ceinture, tor, 0.0048, 2200, fixe('Hips')), ('acier', '#4b5272', boucle_c, ((-0.07, HI[1] - 0.05, 0.05), (0.07, HI[1] + 0.07, 0.14)), 0.0040, 500, fixe('Hips')), ('lueur', '#7dffa6', gemme, ((-0.05, HI[1] - 0.03, 0.09), (0.05, HI[1] + 0.06, 0.15)), 0.0034, 400, fixe('Hips')),
- ('plastron', '#1d2f8f', cote(genou), ((-0.32, LE[1] - 0.1, -0.06), (0.32, LE[1] + 0.12, 0.13)), 0.0050, 2200, gn), ('vert', '#22c767', cote(genou_bord), ((-0.32, LE[1] - 0.1, -0.06), (0.32, LE[1] + 0.12, 0.13)), 0.0042, 2000, gn), ('raie', '#8fc4ff', cote(genou_gem), ((-0.32, LE[1] - 0.06, 0.0), (0.32, LE[1] + 0.08, 0.13)), 0.0038, 900, gn), ('vert', '#22c767', cote(bande), ((-0.34, 0.25, -0.1), (0.34, UL[1] + 0.05, 0.1)), 0.0040, 2600, jm),
- ('noir', '#120d10', lh(encre_boucles), zone(-0.30, 0.04, 0.2, 0.30, 0.15, 0.46), 0.0024, 2600, tete),
- ('tissu', '#159a4e', pans, ((-0.24, HI[1] - 0.27, -0.21), (0.24, HI[1] + 0.03, 0.2)), 0.0050, 5000, w_pans),
- ('ivoire', '#fbf8f0', ep_piano, ez, 0.0046, 3200, ep), ('noir', '#120d10', ep_noires, ez, 0.0038, 2200, ep), ('noir', '#120d10', ep_fentes, ez, 0.0030, 2600, ep), ('plastron', '#1d2f8f', ep_lisse, ez, 0.0046, 3200, ep), ('raie', '#8fc4ff', ep_nervures, ez, 0.0036, 3400, ep), ('lueur', '#7dffa6', ep_gemme, ez, 0.0032, 500, ep), ('vert', '#22c767', ep_lisere, ez, 0.0040, 3000, ep),
- ('plastron', '#1d2f8f', cote(gant), gz, 0.0046, 3600, ab), ('vert', '#22c767', cote(gant_bord), gz, 0.0044, 1800, ab), ('raie', '#8fc4ff', cote(gant_plaque), gz, 0.0044, 1800, ab), ('lueur', '#7dffa6', cote(gant_gemme), gz, 0.0040, 500, ab),
- ('plastron', '#1d2f8f', cote(botte), bo, 0.0052, 6000, bt), ('ceinture', '#ff7f32', cote(semelle), bo, 0.0048, 3000, bt), ('raie', '#8fc4ff', cote(botte_bout), bo, 0.0046, 2400, bt), ('vert', '#22c767', cote(botte_bord), bo, 0.0048, 2000, bt), ('ivoire', '#fbf8f0', cote(lacets), bo, 0.0036, 2600, bt),
+ ('peau', '#f7c08c', lh(visage), (T_lo, T_hi), 0.0062, 8000, tete), ('cheveux', '#4c2a0a', lh(cheveux), (T_lo - np.array([0.05, 0.05, 0.04]), T_hi + np.array([0.05, 0.02, 0.02])), 0.0056, 15000, tete),
+ ('oeil', '#ffffff', lh(blanc), zone(-0.40, -0.25, 0.03, 0.42, 0.05, 0.4), 0.0036, 3200, tete), ('noir', '#120d10', lh(pupille), zone(-0.28, -0.25, 0.1, 0.32, 0.02, 0.42), 0.0034, 3000, tete),
+ ('noir', '#120d10', lh(paupiere), zone(-0.40, -0.25, 0.03, 0.42, 0.05, 0.4), 0.0028, 4600, tete), ('sourcil', '#1d0c04', lh(sourcil), zone(-0.50, -0.14, 0.03, 0.52, 0.14, 0.47), 0.0040, 5000, tete),
+ ('noir', '#120d10', lh(sourcil_trait), zone(-0.50, -0.15, 0.02, 0.53, 0.15, 0.47), 0.0038, 4000, tete),
+ ('noir', '#120d10', lh(ligne_nez), zone(0.0, -0.28, 0.2, 0.12, -0.04, 0.45), 0.0022, 1200, tete), ('boucle', '#9cc2ff', lh(boucle), zone(-0.46, -0.46, 0.05, 0.46, -0.22, 0.20), 0.0040, 2600, tete),
+ ('noir@sourire', '#120d10', lh(bouche_sourire), zone(-0.06, -0.35, 0.15, 0.14, -0.24, 0.42), 0.0022, 1400, tete), ('levre@sourire', '#8f2036', lh(levre), zone(-0.06, -0.35, 0.15, 0.14, -0.24, 0.42), 0.0024, 700, tete),
+ ('gorge@cri', '#4a0d16', lh(cri), zone(-0.14, -0.40, 0.10, 0.18, -0.22, 0.42), 0.0036, 900, tete), ('oeil@cri', '#ffffff', lh(cri_dents), zone(-0.14, -0.34, 0.10, 0.18, -0.22, 0.42), 0.0030, 700, tete), ('langue@cri', '#ff5a78', lh(cri_langue), zone(-0.12, -0.42, 0.08, 0.16, -0.24, 0.42), 0.0030, 500, tete),
+ ('combi', '#262a40', combi, ((-MA[0] - 0.05, 0.06, -0.2), (MA[0] + 0.05, CO[1] + 0.12, 0.2)), 0.0062, 6000, w_combi), ('peau', '#f7c08c', peau_cou, ((-0.1, CO[1] - 0.12, -0.12), (0.1, P['Head'][1] + 0.1, 0.12)), 0.0066, 500, lambda v: (poids(v, ['Spine2', 'Neck'], 6), ['Spine2', 'Neck'])),
+ ('peau', '#f7c08c', cote(main), ((-mx, MA[1] - 0.09, MA[2] - 0.14), (mx, MA[1] + 0.07, MA[2] + 0.19)), 0.0052, 6500, symetrique(w_main, DOIGTS)),
+ ('noir', '#120d10', lh(encre_frange), zone(-0.42, -0.10, 0.08, 0.42, 0.22, 0.46), 0.0024, 4000, tete),
+ ('veste', '#2141a6', veste, vz, 0.0058, 9500, w_veste), ('ivoire', '#fbf8f0', revers, tor, 0.0046, 5000, w_veste), ('noir', '#120d10', revers_noires, tor, 0.0036, 4500, w_veste), ('noir', '#120d10', revers_traits, tor, 0.0026, 3600, w_veste),
+ ('ivoire', '#fbf8f0', ourlets, vz, 0.0050, 3000, w_veste), ('raie', '#a9d6ff', bandes_m, vz, 0.0044, 3000, w_veste), ('lueur', '#7dffa6', embleme, ((0.05, 0.81, 0.02), (0.18, 0.93, 0.16)), 0.0022, 2600, w_veste),
+ ('vert', '#22c767', ceinture, tor, 0.0046, 5000, fixe('Hips')), ('vert', '#22c767', noeud, ((-0.09, yCe - 0.07, 0.07), (0.09, yCe + 0.07, 0.18)), 0.0042, 1600, fixe('Hips')),
+ ('toile', '#dfe3f8', pantalon, ((-0.38, 0.14, -0.24), (0.38, 0.78, 0.18)), 0.0062, 8000, w_pant), ('veste', '#2141a6', cote(cheville), bo, 0.0050, 2400, bt),
+ ('ivoire', '#fbf8f0', cote(bandage), gz, 0.0044, 3400, ab), ('vert', '#22c767', cote(poignet), gz, 0.0044, 1800, ab),
+ ('cape', '#161c4e', rouleau, ((-0.16, 0.90, -0.21), (0.22, 1.12, 0.17)), 0.0050, 4200, lambda v: (poids(v, ['Spine2', 'LeftShoulder'], 4), ['Spine2', 'LeftShoulder'])), ('lueur', '#7dffa6', attache, ((0.08, 0.90, 0.11), (0.17, 0.99, 0.18)), 0.0034, 500, fixe('Spine2')), ('ivoire', '#fbf8f0', attache_b, ((0.07, 0.89, 0.11), (0.18, 1.0, 0.17)), 0.0036, 700, fixe('Spine2')),
+ ('ivoire', '#fbf8f0', cote(botte), bo, 0.0052, 5000, bt), ('vert', '#22c767', cote(semelle), bo, 0.0048, 3000, bt), ('raie', '#a9d6ff', cote(botte_bout), bo, 0.0046, 2400, bt), ('noir', '#120d10', cote(lacets), bo, 0.0036, 2200, bt),
 ]
 if __name__ == '__main__':
     import time; t0 = time.time(); G = {}
     for nm, col, f, (lo, hi), pas, cible, w in PIECES:
-        if ('ep_piano' in getattr(f, '__name__', '')) or f in (ep_noires, ep_fentes): lo = np.array(lo); lo[0] = 0.02
-        if f in (ep_lisse, ep_nervures, ep_gemme): hi = np.array(hi); hi[0] = -0.02
-        v, g, t = mailler(f, lo, hi, pas / q, int(cible)); W, o = w(v.astype(float)); W = np.asarray(W)
+        try: v, g, t = mailler(f, lo, hi, pas / q, int(cible))
+        except (ValueError, RuntimeError) as e: print('PIECE VIDE', nm, cible, e); continue
+        W, o = w(v.astype(float)); W = np.asarray(W)
         id_ = np.argsort(-W, 1)[:, :4]; ww = np.take_along_axis(W, id_, 1); k = id_.shape[1]
         if k < 4: id_ = np.pad(id_, ((0, 0), (0, 4 - k))); ww = np.pad(ww, ((0, 0), (0, 4 - k)))
         ww = ww / ww.sum(1, keepdims=True); joints = np.array([ID[x] for x in o])[id_]; joints[ww <= 0] = 0

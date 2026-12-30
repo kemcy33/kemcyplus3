@@ -3,7 +3,7 @@
 Un seul écran, sans information ni lien musical : on suit le personnage, et les choix flottent de chaque côté de lui.
 Actif quand la sortie en cours a un champ `monde` dans `data/site.json` :
 
-- `perso` : modèle du personnage avec ses 28 danses (`monde/perso.glb`, environ 3 Mo). Il est sculpté par `python3 tools/perso/sculpte.py` à partir du squelette `tools/perso/danses.glb` (il faut numpy, scikit-image et fast-simplification).
+- `perso` : modèle du personnage avec ses 28 danses (`monde/perso.glb`, environ 3 Mo). Il est sculpté par `python3 tools/perso/sculpte.py` à partir du squelette `tools/perso/danses.glb` (il faut numpy, scikit-image et fast-simplification). Le visage suit `tools/perso/traits.json` : frange, sourcils, yeux, pupilles, nez et bouche relevés sur la pochette de KOBE.
 - `iles` : les îles à visiter, dans l'ordre. Leur décor est dans `DECORS` (`monde/decor.js`), leur nom dans `DECOR` (`monde/monde.js`).
 
 La page de la sortie (pochette, écoute, clip, discographie) reste à `releases/<dossier>/`. L'accueil ne pointe pas vers elle pour l'instant.
@@ -12,6 +12,7 @@ La page de la sortie (pochette, écoute, clip, discographie) reste à `releases/
 |---|---|
 | `monde/monde.js` | menus, choix autour du personnage, déplacements, caméra, partie libre |
 | `monde/heros.js` | rendu du personnage, poses, aura, boule, comète, explosions |
+| `monde/tissu.js` | cape et pans de la ceinture : tissus simulés (vent, vol, aura) |
 | `monde/decor.js` | ciel, arc-en-ciel, arène, piano, îles |
 | `monde/sons.js` | sons fabriqués dans la page |
 

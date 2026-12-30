@@ -4,6 +4,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { habiller, Squelette, Aura, Boule, Comete, Boum } from './heros.js';
 import { R, S, cam, finesse, reduire, uT, uNuit, ciel, soleil, SOL, dessin, R_ARENE, R_ILE, iles, bord, touches, toucheSous, loin, bulles, fete, majDecor, ecrireEmbleme } from './decor.js';
+import { Tissus } from './tissu.js';
 import { reveil, note, choc, explosion, siffle, sonAura, muet, couper } from './sons.js';
 
 const $ = (s) => document.querySelector(s), D = JSON.parse($('#monde-data').textContent);
@@ -20,7 +21,7 @@ const COIN = { accueil: new T.Vector3(0, 0, 5.2), pouvoirs: new T.Vector3(0, 0, 
 
 // ---------- personnage ----------
 const perso = new T.Group(), pivot = new T.Group(), cale = new T.Group(); S.add(perso); perso.position.copy(LIEUX[0].p); pivot.position.y = 0.8; cale.position.y = -0.8; pivot.add(cale); perso.add(pivot); pivot.visible = false;
-const P = perso.position; let mixer = null, clips = {}, courant = null, heros = null, K = null;
+const P = perso.position; let mixer = null, clips = {}, courant = null, heros = null, K = null, tissus = null; const vent = new T.Vector3();
 const DANSES = ['griddy', 'flow', 'shuffle', 'floss', 'sturdy', 'woah', 'plus3', 'jerk', 'charleston', 'orange', 'scuba', 'moulin'];
 const NOMS = { griddy: 'Griddy', flow: 'Flow', shuffle: 'Shuffle', plus3: '+3', floss: 'Floss', sturdy: 'Sturdy', woah: 'Woah', jerk: 'Jerk', charleston: 'Charleston', orange: 'Orange', scuba: 'Scuba', moulin: 'Moulin' };
 const jouer = (n, f = 0.2) => { const a = clips[n]; if (!a || a === courant) return; a.reset().setEffectiveWeight(1).fadeIn(f).play(); courant?.fadeOut(f); courant = a; };
@@ -30,7 +31,7 @@ async function venir() {
   const L = new GLTFLoader(); charge.hidden = false;
   const a = await L.loadAsync(D.perso, (e) => { charge.textContent = `Kemcy+3 arrive… ${(e.loaded / 1e6).toFixed(1)} Mo`; });
   heros = habiller(a.scene); cale.add(a.scene); mixer = new T.AnimationMixer(a.scene); for (const c of a.animations) clips[c.name] = mixer.clipAction(c);
-  K = new Squelette(a.scene); clips.nod.play(); mixer.setTime(0.6); K.saisirPoing(); mixer.stopAllAction(); mixer.setTime(0); repos();
+  K = new Squelette(a.scene); tissus = new Tissus(S, a.scene); clips.nod.play(); mixer.setTime(0.6); K.saisirPoing(); mixer.stopAllAction(); mixer.setTime(0); repos();
   charge.hidden = true; boite.classList.add('pret'); if (calme) { pivot.visible = true; K.pose('fier', 9, true); montrer(); } else arrivee();
 }
 
@@ -247,7 +248,9 @@ function etape(dt) {
   uT.value += dt; tv += dt; tOrbite += dt;
   if (mode === 'jeu') majJeu(dt); else majMenu(dt);
   if (seq) jouerArrivee(dt); majPouvoirs(dt); perso.rotation.y = cap;
-  if (mixer) { mixer.update(dt); K.appliquer(dt); const suit = mode === 'menu' && !seq && !trajet && P.y < 0.1 && !calme, vy_ = suit ? borne(angle(cap, rig.a) + (survol ? survol.cote * 0.3 : souris.x * 0.55), -0.75, 0.75) * (danse ? 0.4 : 1) : 0, vp = suit ? borne(souris.y * 0.22 + 0.02, -0.2, 0.26) * (danse ? 0.3 : 1) : 0; regY += (vy_ - regY) * Math.min(1, dt * 7); regP += (vp - regP) * Math.min(1, dt * 7); leve += ((courant === clips.nod && !K.but ? -0.34 : 0) - leve) * Math.min(1, dt * 6); K.regard(regY, regP + leve); } // au repos il garde la tête haute
+  if (mixer) { mixer.update(dt); K.appliquer(dt); const suit = mode === 'menu' && !seq && !trajet && P.y < 0.1 && !calme, vy_ = suit ? borne(angle(cap, rig.a) + (survol ? survol.cote * 0.3 : souris.x * 0.55), -0.75, 0.75) * (danse ? 0.4 : 1) : 0, vp = suit ? borne(souris.y * 0.22 + 0.02, -0.2, 0.26) * (danse ? 0.3 : 1) : 0; regY += (vy_ - regY) * Math.min(1, dt * 7); regP += (vp - regP) * Math.min(1, dt * 7); leve += ((courant === clips.nod && !K.but ? -0.46 : 0) - leve) * Math.min(1, dt * 6); K.regard(regY, regP + leve); } // au repos il garde la tête haute
+  // le vent vient de la gauche de l'écran et souffle un peu vers le fond
+  if (tissus) { tissus.montrer(pivot.visible); if (pivot.visible) { perso.updateMatrixWorld(true); const c = Math.cos(rig.a), s = Math.sin(rig.a), q = calme ? 0.4 : 1; vent.set((c * 1.5 - s * 0.7) * q, 0.12, (-s * 1.5 - c * 0.7) * q); tissus.maj(dt, P, vent, aura.f, bord(P.x, P.z) < 0.2 && P.y > -0.5 ? 0.03 : -99); } }
   for (const b of bulles) { if (!b.la) continue; b.G.visible = mode === 'jeu' || Math.hypot(P.x - b.x, P.z - b.z) > 9; b.G.position.y = 1.05 + 0.14 * Math.sin(tv * 1.5 + b.p); b.n.rotation.y += dt * 1.4; if (Math.hypot(P.x - b.x, P.z - b.z) < 0.95 && P.y < 1.9 && mode === 'jeu') { b.la = false; b.G.visible = false; notes++; compte(); note(6 + notes, 0.34); choc(900, 0.07, 0.15); fete(b.G.position); if (notes === bulles.length) { dire('Toutes les notes !'); danser('final'); } } }
   majDecor(dt, tv, aura.f, calme); majCamera(dt); majChoix(dt);
 }
