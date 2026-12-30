@@ -304,12 +304,13 @@ const tenirBoule = () => { if (mode !== 'jeu' || !K || lancer || tb >= 0 || seq?
 const devant = (o) => o.set(-Math.sin(yaw), 0, -Math.cos(yaw));
 const lacherBoule = () => {
   if (tb < 0) return; const t = tb; tb = -1; cap = yaw + Math.PI; E.aide.classList.add('vu');
-  if (t < 0.3) { K.pose('rafale', 26); tPose = 0.42; const b = tirs.find((q) => !q.m.visible); if (!b) return; devant(b.v).multiplyScalar(30); b.v.y = borne(-pitch * 0.5 + 0.12, -0.3, 0.4) * 30; b.m.position.copy(perso.position).addScaledVector(b.v, 0.022).add(V.set(0, 0.95, 0)); b.m.visible = true; b.t = 0; siffle(900, 220, 0.25, 0.22); return; }
+  if (t < 0.3) { K.pose('rafale', 26); tPose = 0.42; const L = tirs.filter((q) => !q.m.visible); if (L.length < 3) return; const vy0 = borne(-pitch * 0.5 + 0.17, -0.3, 0.45); aura.but = Math.max(aura.but, 0.6);
+    for (const k of [-1, 0, 1]) { const b = L[k + 1], a = yaw - k * 0.2; b.v.set(-Math.sin(a), vy0, -Math.cos(a)).multiplyScalar(24); b.m.position.copy(perso.position).addScaledVector(b.v, 0.03).add(V.set(Math.cos(yaw) * (0.35 + k * 0.45), 0.95, -Math.sin(yaw) * (0.35 + k * 0.45))); b.m.lookAt(V.copy(b.m.position).add(b.v)); b.m.visible = true; b.t = 0; b.chef = k === 0; } secousse = 0.35; siffle(900, 220, 0.25, 0.22); return; }
   // grosse boule : elle vise l'île lointaine la plus en face de la caméra
   const d = devant(new T.Vector3()), P = perso.position; let but = null, best = 0.5; for (const q of loin) { if (!q.vif) continue; V.copy(q.G.position).sub(P).setY(0).normalize(); const c = V.dot(d); if (c > best) { best = c; but = q; } }
   const a = but ? but.G.position.clone().add(new T.Vector3(0, -0.5, 0)) : P.clone().addScaledVector(d, 58).setY(P.y + 2); lancer = { de: orbe.g.position.clone(), a, but, t: 0, d: borne(orbe.g.position.distanceTo(a) / 36, 0.9, 1.8), r: orbe.r, attend: 0.16 }; K.pose('lance', 22); visage('cri'); tPose = 0.9; siffle(700, 90, 1.4, 0.3); secousse = 0.4;
 };
-const tirs = Array.from({ length: 6 }, () => { const m = new T.Mesh(orbe.m.geometry, orbe.m.material); m.scale.setScalar(0.2); m.visible = false; S.add(m); return { m, v: new T.Vector3(), t: 0 }; });
+const tirs = Array.from({ length: 9 }, () => { const m = new T.Mesh(orbe.m.geometry, orbe.m.material); m.scale.set(0.3, 0.3, 0.95); m.visible = false; S.add(m); return { m, v: new T.Vector3(), t: 0 }; });
 const sources = iles.map((s) => new T.Vector3(s.x, 1, s.z)).concat(loin.map((q) => q.G.position));
 function majPouvoirs(dt) {
   const P = perso.position; let force = 0;
@@ -318,7 +319,7 @@ function majPouvoirs(dt) {
   else if (orbe.r > 0) orbe.taille(0);
   orbe.aspirer(dt, sources, orbe.g.position, force);
   if (tPose > 0 && (tPose -= dt) <= 0 && !seq) { K.pose(null, 7); visage('sourire'); if (!lancer) aura.but = auraOn ? 0.6 : 0; }
-  for (const b of tirs) if (b.m.visible) { b.t += dt; b.m.position.addScaledVector(b.v, dt); const touche = b.m.position.y < 0.15 && bord(b.m.position.x, b.m.position.z) < 0; if (b.t > 1.25 || touche) { b.m.visible = false; petit.feu(b.m.position, 1.25, touche ? 0.6 : 0, touche); explosion(0.4, 0.6); secousse = Math.max(secousse, 0.3); } }
+  for (const b of tirs) if (b.m.visible) { b.t += dt; b.m.position.addScaledVector(b.v, dt); const touche = b.m.position.y < 0.15 && bord(b.m.position.x, b.m.position.z) < 0; if (b.t > 1.0 || touche) { b.m.visible = false; if (b.chef) { petit.feu(b.m.position, 2.6, touche ? 0.6 : 0, touche); explosion(0.45, 0.7); secousse = Math.max(secousse, 0.35); } } }
   for (const q of loin) if (!q.vif) { q.t += dt; if (q.t > 11) { q.G.visible = true; const u = borne((q.t - 11) / 0.7) - 1; q.G.scale.setScalar(Math.max(0.01, 1 + 2.2 * u * u * u + 1.2 * u * u)); if (u >= 0) { q.vif = true; q.G.scale.setScalar(1); } } }
   if (tFis < 12) { tFis += dt; fissures.material.opacity = borne((11 - tFis) / 3) * 0.9; }
   uNuit.value += (nuitBut - uNuit.value) * (1 - Math.exp(-dt * (nuitBut > uNuit.value ? 3.2 : 2))); const n = uNuit.value; soleil.intensity = 2.3 * (1 - 0.62 * n); S.environmentIntensity = 0.85 * (1 - 0.58 * n); S.fog.color.copy(JOUR).lerp(NUIT, n); boite.classList.toggle('nuit', n > 0.4);
