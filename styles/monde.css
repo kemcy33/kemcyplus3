@@ -87,8 +87,12 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 .monde.vue .hud-act button, .monde.vue .hud-act #monde-tir { display: flex; align-items: center; gap: 8px; width: auto; height: auto; min-width: 0; min-height: 42px; padding: 0 12px 0 6px; border-radius: 10px; background: #fff; box-shadow: none; font: 700 16px/1 var(--f-corps, inherit); font-family: inherit; }
 .monde.vue .hud-act #monde-aura[aria-pressed="true"] { background: var(--vert-clair); }
 .monde.vue .hud-act #monde-boule { background: linear-gradient(90deg, var(--vert) var(--r, 100%), #fff var(--r, 100%)); }
-.hud-act kbd, .pause dt { padding: 0 9px; border-radius: 6px; background: var(--encre); color: #fff; font: inherit; font-weight: 700; line-height: 30px; }
+.hud-act kbd, .hud-haut kbd, .pause dt { padding: 0 9px; border-radius: 6px; background: var(--encre); color: #fff; font: inherit; font-weight: 700; line-height: 30px; }
 .monde.vue .hud-act kbd { display: block; }
+.hud-haut .clavier, #monde-plein { display: none; }
+.monde.vue .hud-haut .clavier, .monde.vue #monde-plein:not([hidden]) { display: flex; align-items: center; gap: 8px; } .monde.vue .hud-haut .doigt { display: none; }
+.monde.vue .hud-haut button { padding: 0 12px 0 8px; font-size: 16px; }
+.monde:has(#monde-pause:not([hidden])) .hud-haut button { visibility: hidden; }
 .monde.vue #monde-toile { cursor: none; }
 .monde.vue:has(#monde-pause:not([hidden])) #monde-toile, .monde.vue:has(#duel-fin:not([hidden])) #monde-toile { cursor: default; }
 .viseur { position: absolute; left: 50%; top: 50%; width: 0; height: 0; --e: 9px; color: #fff; }

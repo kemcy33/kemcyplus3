@@ -205,8 +205,8 @@ bRetour.onclick = () => { reveil(); ouvrir('accueil', document.activeElement ===
 const danser = (n) => { if (!mixer || seq || tb >= 0 || trajet) return; acte = null; K.pose(null, 9); tPose = 0; aura.but = forceAura(); danse = n || DANSES[iDanse++ % DANSES.length]; tDanse = 0; jouer(danse); if (mode === 'jeu') dire(NOMS[danse] || danse); };
 
 // ---------- partie libre ----------
-const E = { bas: $('#monde-descendre'), danse: $('#monde-danse'), saut: $('#monde-saut'), aura: $('#monde-aura'), boule: $('#monde-boule'), tir: $('#monde-tir'), viseur: $('#monde-viseur'), pause: $('#monde-pause'), notes: $('#monde-notes'), cri: $('#monde-cri'), aide: $('#monde-aide'), joy: $('#monde-joy'), son: $('#monde-son') };
-const appui = new Set(), joy = { x: 0, y: 0, id: null }, TC = { KeyW: 'h', KeyZ: 'h', ArrowUp: 'h', KeyS: 'b', ArrowDown: 'b', KeyA: 'g', KeyQ: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'vite', ShiftRight: 'vite' }, DESC = ['KeyC', 'KeyX', 'PageDown'];
+const E = { bas: $('#monde-descendre'), danse: $('#monde-danse'), saut: $('#monde-saut'), aura: $('#monde-aura'), boule: $('#monde-boule'), tir: $('#monde-tir'), viseur: $('#monde-viseur'), pause: $('#monde-pause'), libre: $('#monde-libre'), plein: $('#monde-plein'), notes: $('#monde-notes'), cri: $('#monde-cri'), aide: $('#monde-aide'), joy: $('#monde-joy'), son: $('#monde-son') };
+const appui = new Set(), joy = { x: 0, y: 0, id: null }, TC = { KeyW: 'h', ArrowUp: 'h', KeyS: 'b', ArrowDown: 'b', KeyA: 'g', ArrowLeft: 'g', KeyD: 'd', ArrowRight: 'd', ShiftLeft: 'vite', ShiftRight: 'vite', KeyQ: 'tg', KeyE: 'td' }, DESC = ['KeyC', 'KeyX', 'PageDown'];
 const dire = (t) => { E.cri.textContent = t; E.cri.className = ''; void E.cri.offsetWidth; E.cri.classList.add('on'); };
 const OBJECTIF = 3; // notes à ramasser pour faire venir le boss
 const compte = () => { E.notes.textContent = `${notes}/${OBJECTIF}`; };
@@ -219,25 +219,41 @@ const couperVol = () => { if (!auraOn) return; auraOn = descend = false; aura.bu
 const basculer = () => { if (auraOn) couperVol(); else decoller(); };
 const sauter = () => { if (seq?.pas >= 2) finArrivee(); if (mode !== 'jeu' || seq || pause) return; if (sol) { vy = 6.4; sol = false; danse = null; choc(220, 0.1, 0.2); } else if (!auraOn) decoller(); };
 function entrer() { if (mode === 'jeu' || !K) return; reveil(); calmer(); cacher(); mode = 'jeu'; boite.classList.add('jeu'); yaw = face(); pitch = 0.08; cap = dirV = yaw + Math.PI; notes = 0; recharge = 0; for (const b of bulles) b.la = true; vue = pointeur === 'mouse' || (pointeur === '' && matchMedia('(hover: hover) and (pointer: fine)').matches); boite.classList.toggle('vue', vue); saisir(); majAura(); compte(); repos(); E.aide.classList.remove('vu'); setTimeout(() => E.aide.classList.add('vu'), 14000); boite.focus({ preventScroll: true }); }
-function sortir() { if (mode !== 'jeu') return; fermerPause(); finirDuel(); rendre(); vue = gache = false; boite.classList.remove('vue'); K.geste(null, 9); K.torsion = 0; descend = false; if (seq) finArrivee(); tb = -1; lancer = null; orbe.taille(0); auraOn = false; majAura(); haut = false; appui.clear(); joy.x = joy.y = 0; mode = 'menu'; boite.classList.remove('jeu'); vit = 0; menu = 'accueil'; boite.dataset.menu = menu; lieu = 0; const y = P.y; calmer(); P.y = y > 0 ? y : 0; sol = true; aller(COIN.accueil, 0, () => { remplir(); montrer(); }); }
-$('#monde-quitter').onclick = () => sortir(); E.danse.onclick = () => danser(); E.aura.onclick = basculer;
+function sortir() { if (mode !== 'jeu') return; fermerPause(); finirDuel(); rendre(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); E.libre.hidden = true; vue = gache = false; boite.classList.remove('vue'); K.geste(null, 9); K.torsion = 0; descend = false; if (seq) finArrivee(); tb = -1; lancer = null; orbe.taille(0); auraOn = false; majAura(); haut = false; appui.clear(); joy.x = joy.y = 0; mode = 'menu'; boite.classList.remove('jeu'); vit = 0; menu = 'accueil'; boite.dataset.menu = menu; lieu = 0; const y = P.y; calmer(); P.y = y > 0 ? y : 0; sol = true; aller(COIN.accueil, 0, () => { remplir(); montrer(); }); }
+$('#monde-quitter').onclick = () => (vue ? ouvrirPause() : sortir()); E.danse.onclick = () => danser(); E.aura.onclick = basculer;
 E.saut.addEventListener('pointerdown', (e) => { e.preventDefault(); E.saut.setPointerCapture(e.pointerId); haut = true; sauter(); }); for (const n of ['pointerup', 'pointercancel']) E.saut.addEventListener(n, () => { haut = false; }); E.saut.addEventListener('click', (e) => { if (e.detail === 0) sauter(); });
 E.bas.addEventListener('pointerdown', (e) => { e.preventDefault(); E.bas.setPointerCapture(e.pointerId); descend = true; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) E.bas.addEventListener(n, () => { descend = false; }); E.bas.addEventListener('contextmenu', (e) => e.preventDefault()); E.bas.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); descend = true; } }); E.bas.addEventListener('keyup', () => { descend = false; });
 E.boule.onclick = grosse; { const b = E.tir; b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); gache = true; tTir = 0; }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => { gache = false; }); b.addEventListener('contextmenu', (e) => e.preventDefault()); b.addEventListener('click', (e) => { if (e.detail === 0) tirer(); }); }
 
 // ---------- la souris : la bouger tourne la vue, cliquer tire ----------
 let vue = false, verrou = false, relache = false, pause = false, dirV = 0, dedans = true, pointeur = ''; const lireS = () => { try { return +localStorage.getItem('kemcy_sens') || 1; } catch { return 1; } }; let sens = lireS();
-const saisir = (n = 0) => { if (!vue || !toile.requestPointerLock || document.pointerLockElement === toile) return; const encore = () => { if (n < 4 && vue && !pause) setTimeout(() => saisir(n + 1), 400); }; try { toile.requestPointerLock()?.catch?.(encore); } catch { encore(); } }; // après Échap, le navigateur fait attendre une seconde
+const saisir = (n = 0) => { // bloquer la souris dans le jeu ; après Échap, le navigateur fait attendre une seconde, d'où les nouveaux essais
+  if (!vue || document.pointerLockElement === toile) return; if (!toile.requestPointerLock) return prevenir();
+  const encore = (e) => { if (e?.name !== 'SecurityError' && n < 4) { if (vue && !pause) setTimeout(() => saisir(n + 1), 400); } else prevenir(); };
+  try { toile.requestPointerLock()?.catch?.(encore); } catch (e) { encore(e); }
+};
+// la page est affichée dans un cadre qui refuse de retenir la souris : on le dit une fois, avec la solution
+let ditLibre = false; const prevenir = () => { if (ditLibre || verrou || !vue || mode !== 'jeu') return; ditLibre = true; E.libre.hidden = false; E.aide.classList.add('vu'); setTimeout(() => { E.libre.hidden = true; }, 12000); };
+const peutPlein = () => !!(document.fullscreenEnabled && boite.requestFullscreen);
+const plein = () => { if (document.fullscreenElement) return document.exitFullscreen(); if (!peutPlein()) return; boite.requestFullscreen({ navigationUI: 'hide' }).then(() => { E.libre.hidden = true; if (pause) fermerPause(); saisir(); }).catch(() => {}); };
+for (const b of [E.plein, $('#pause-plein')]) { b.hidden = !peutPlein(); b.onclick = plein; } if (!peutPlein()) E.libre.querySelector('.avec-plein').hidden = true;
+document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; for (const b of [E.plein, $('#pause-plein')]) b.querySelector('span').textContent = on ? 'Réduire' : 'Plein écran'; if (!on && vue && mode === 'jeu' && X.fin.hidden) ouvrirPause(); }); // en plein écran, Échap est pris par le navigateur
 const rendre = () => { if (document.pointerLockElement === toile) { relache = true; document.exitPointerLock(); } };
 document.addEventListener('pointerlockchange', () => { const avant = verrou; verrou = document.pointerLockElement === toile; if (avant && !verrou && !relache && mode === 'jeu' && X.fin.hidden) ouvrirPause(); if (!verrou) relache = false; });
 addEventListener('mousemove', (e) => { if (!vue || mode !== 'jeu' || pause || !X.fin.hidden) return; tourner(e.movementX, e.movementY); });
 const tourner = (dx, dy) => { const m = 220, k = 0.0022 * sens; yaw -= borne(dx, -m, m) * k; pitch = borne(pitch + borne(dy, -m, m) * k * 0.85, -0.95, 1.1); };
-document.addEventListener('mouseleave', () => { dedans = false; }); document.addEventListener('mouseenter', () => { dedans = true; });
-toile.addEventListener('mousedown', (e) => { if (!vue || mode !== 'jeu' || pause || !X.fin.hidden) return; saisir(); if (e.button === 0) { gache = true; tTir = 0; } });
+// quand la souris sort de la page, on retient de quel côté : la vue continue de tourner par là
+const hors = { x: 0, y: 0, t: 0 }, elanS = { x: 0, y: 0 }; addEventListener('mousemove', (e) => { elanS.x += (e.movementX - elanS.x) * 0.5; elanS.y += (e.movementY - elanS.y) * 0.5; dedans = true; });
+document.addEventListener('mouseleave', (e) => { const x = ((e.clientX + elanS.x * 4) / innerWidth) * 2 - 1, y = ((e.clientY + elanS.y * 4) / innerHeight) * 2 - 1, cote = Math.abs(x) >= Math.abs(y); hors.x = cote ? Math.sign(x) : 0; hors.y = cote ? 0 : Math.sign(y); hors.t = 0; dedans = false; }); document.addEventListener('mouseenter', () => { dedans = true; });
+toile.addEventListener('mousedown', (e) => { if (!vue || mode !== 'jeu' || !X.fin.hidden) return; if (pause) { fermerPause(); return saisir(); } saisir(); if (e.button === 0) { gache = true; tTir = 0; } });
 addEventListener('mouseup', (e) => { if (e.button === 0) gache = false; }); toile.addEventListener('contextmenu', (e) => { if (mode === 'jeu') e.preventDefault(); });
 addEventListener('pointerdown', (e) => { pointeur = e.pointerType; }, true);
-// sans capture de la souris (certaines pages intégrées la refusent), la vue continue de tourner quand on arrive au bord de l'écran
-const tournerAuBord = (dt) => { if (!vue || verrou || !dedans || !X.fin.hidden || combat === 'arrive') return; const q = (v, s) => Math.sign(v) * borne((Math.abs(v) - s) / (1 - s)); yaw -= q(souris.x, 0.82) * 2.6 * sens * dt; pitch = borne(pitch + q(souris.y, 0.86) * 1.1 * dt, -0.95, 1.1); };
+// sans capture de la souris, la vue tourne aussi quand on arrive au bord, et encore quand on en sort (deux tours au plus) ; A et E la tournent au clavier
+const tournerAuBord = (dt) => {
+  if (!vue || !X.fin.hidden || combat === 'arrive') return; const k = (appui.has('td') ? 1 : 0) - (appui.has('tg') ? 1 : 0); yaw -= k * 2.4 * sens * dt; if (verrou) return;
+  const q = (v, s) => Math.sign(v) * borne((Math.abs(v) - s) / (1 - s)), v = 2.6 * Math.max(0.7, sens); let x = q(souris.x, 0.76), y = q(souris.y, 0.84); if (!dedans) { hors.t += dt; if (hors.t > 5) return; x = hors.x; y = hors.y; }
+  yaw -= x * v * dt; pitch = borne(pitch + y * 1.1 * dt, -0.95, 1.1);
+};
 const PS = $('#pause-sens');
 function ouvrirPause() { if (pause || mode !== 'jeu') return; pause = true; gache = haut = descend = false; appui.clear(); rendre(); PS.value = sens; E.pause.hidden = false; $('#pause-reprendre').focus({ preventScroll: true }); sonAura(0, 0, tv); }
 function fermerPause() { if (!pause) return; pause = false; E.pause.hidden = true; boite.focus({ preventScroll: true }); }
@@ -288,7 +304,7 @@ function majDuel(dt) {
 const colonne = (c) => [...cotes[c].querySelectorAll('button')];
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; const actif = document.activeElement?.closest?.('a,button');
-  if (mode === 'jeu') { if (e.code === 'Escape') { if (!X.fin.hidden) return; if (!vue) return sortir(); return pause ? (fermerPause(), saisir()) : ouvrirPause(); } if (pause) return; if (TC[e.code]) { appui.add(TC[e.code]); e.preventDefault(); } else if (e.code === 'Space') { if (actif) return; e.preventDefault(); haut = true; if (!e.repeat) sauter(); } else if (DESC.includes(e.code)) { e.preventDefault(); descend = true; } else if (e.repeat) return; else if (e.code === 'KeyR') basculer(); else if (e.code === 'KeyG') grosse(); else if (e.code === 'KeyT') { if (!combat) arrivee(); } else if (e.code === 'KeyF') danser(); return; }
+  if (mode === 'jeu') { if (e.code === 'Escape') { e.preventDefault(); if (!X.fin.hidden) return; if (!vue) return sortir(); return pause ? (fermerPause(), saisir()) : ouvrirPause(); } if (e.code === 'KeyP') { if (!e.repeat && vue) plein(); return; } if (pause) return; if (TC[e.code]) { appui.add(TC[e.code]); e.preventDefault(); } else if (e.code === 'Space') { if (actif) return; e.preventDefault(); haut = true; if (!e.repeat) sauter(); } else if (DESC.includes(e.code)) { e.preventDefault(); descend = true; } else if (e.repeat) return; else if (e.code === 'KeyR') basculer(); else if (e.code === 'KeyG') grosse(); else if (e.code === 'KeyT') { if (!combat) arrivee(); } else if (e.code === 'KeyF') danser(); return; }
   if (seq && ['Escape', 'Enter', 'Space'].includes(e.code)) { e.preventDefault(); return finArrivee(); }
   if (e.code === 'Escape') { if (menu !== 'accueil') bRetour.click(); return; }
   const h = { ArrowLeft: -1, ArrowRight: 1 }[e.code], v = { ArrowUp: -1, ArrowDown: 1 }[e.code]; if (!h && !v) return; e.preventDefault(); if (trajet) return;
@@ -296,7 +312,9 @@ addEventListener('keydown', (e) => {
   const c = [0, 1].find((k) => colonne(k).includes(actif)), i = c === undefined ? 0 : colonne(c).indexOf(actif); if (h) { const L = colonne(h > 0 ? 1 : 0); L[Math.min(i, L.length - 1)]?.focus(); } else { const L = colonne(c ?? 0); L[c === undefined ? 0 : (i + v + L.length) % L.length]?.focus(); }
 });
 boite.addEventListener('click', (e) => { if (mode === 'jeu' && e.detail > 0 && e.target.closest('button') && !X.fin.contains(e.target)) boite.focus({ preventScroll: true }); }); // après un clic à la souris, Espace fait sauter le personnage et n'appuie plus sur le bouton
-addEventListener('keyup', (e) => { if (TC[e.code]) appui.delete(TC[e.code]); if (e.code === 'Space') haut = false; if (DESC.includes(e.code)) descend = false; }); addEventListener('blur', () => { appui.clear(); haut = descend = false; });
+addEventListener('keyup', (e) => { if (TC[e.code]) appui.delete(TC[e.code]); if (e.code === 'Space') haut = false; if (DESC.includes(e.code)) descend = false; }); addEventListener('blur', () => {
+  appui.clear(); haut = descend = gache = false; if (vue && mode === 'jeu') setTimeout(() => { if (!document.hasFocus() && vue && X.fin.hidden) ouvrirPause(); }, 150); // un clic hors du jeu coupe le clavier : pause, au lieu de se faire battre sans pouvoir bouger
+});
 // faire défiler : il s'envole vers le lieu suivant ; dans les danses, il change de danse
 let roue = 0, tRoue = 0; const defiler = (k) => { reveil(); if (mode !== 'menu' || trajet || !K) return; if (seq) return finArrivee(); if (menu === 'danses') return danser(DANSES[(DANSES.indexOf(danse) + k + DANSES.length) % DANSES.length]); if (menu !== 'pouvoirs') voyager(k); };
 boite.addEventListener('wheel', (e) => { e.preventDefault(); const t = performance.now(); if (mode === 'jeu') { return; } if (t - tRoue > 260) roue = 0; tRoue = t; if (trajet) { roue = 0; return; } roue += e.deltaMode ? e.deltaY * 24 : e.deltaY; if (Math.abs(roue) > 70) { const k = Math.sign(roue); roue = 0; defiler(k); } }, { passive: false });

@@ -117,21 +117,23 @@ function accueil(release) {
 
   <div class="hud">
     <div class="hud-haut">
-      <button type="button" id="monde-quitter">Retour</button>
+      <button type="button" id="monde-quitter"><span class="doigt">Retour</span><span class="clavier"><kbd>Échap</kbd>Pause</span></button>
+      <button type="button" id="monde-plein" hidden><kbd>P</kbd><span>Plein écran</span></button>
       <p><span id="monde-notes">0</span> notes</p>
     </div>
     <p id="monde-cri" aria-live="polite"></p>
     <p class="hud-aide" id="monde-aide"><span class="clavier">Bouge la <b>souris</b> pour regarder, <b>clique</b> pour tirer. Ramasse <b>3 notes</b> et le boss débarque.</span><span class="doigt">Pouce gauche pour courir, droit pour regarder. Ramasse <b>3 notes</b> et le boss débarque.</span></p>
     <p class="hud-aide vu" id="duel-aide"><span class="clavier">Saute par-dessus les ondes, sors des cercles rouges. Appuie deux fois sur <b>Espace</b> pour voler.</span><span class="doigt">Saute par-dessus les ondes, sors des cercles rouges. Tes tirs vont tout seuls vers lui.</span></p>
+    <p class="hud-aide" id="monde-libre" role="status" hidden>Ici, ta souris peut sortir du jeu. <span class="avec-plein">Appuie sur <b>P</b> pour jouer en plein écran. </span><b>A</b> et <b>E</b> tournent aussi la vue.</p>
     <div class="duel-haut" id="monde-duel" hidden><p>Moins Trois</p><div id="duel-barre" role="progressbar" aria-label="Vie de Moins Trois" aria-valuemin="0" aria-valuemax="100"><i id="duel-lent"></i><i id="duel-vie"></i></div></div>
     <p id="duel-coeurs" role="img" hidden></p>
     <div class="duel-fin" id="duel-fin" role="dialog" tabindex="-1" aria-labelledby="duel-titre" hidden><h2 id="duel-titre"></h2><p id="duel-texte"></p><div><button type="button" id="duel-encore"></button><button type="button" id="duel-suite"></button></div></div>
     <div class="hud-act"><button type="button" id="monde-danse"><kbd>F</kbd><span>Danser</span></button><button type="button" id="monde-descendre" hidden><kbd>C</kbd><span>Descendre</span></button><button type="button" id="monde-boule" class="prete"><kbd>G</kbd><span>Boule</span></button><button type="button" id="monde-aura" aria-pressed="false"><kbd>R</kbd><span>Voler</span></button><button type="button" id="monde-saut"><kbd>Espace</kbd><span>Sauter</span></button><button type="button" id="monde-tir"><kbd>Clic</kbd><span>Tirer</span></button></div>
     <div class="viseur" id="monde-viseur" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><b></b></div>
     <div class="duel-fin pause" id="monde-pause" role="dialog" aria-labelledby="pause-titre" hidden><h2 id="pause-titre">Pause</h2>
-      <dl><div><dt>Souris</dt><dd>regarder</dd></div><div><dt>Clic</dt><dd>tirer, maintenu : en continu</dd></div><div><dt>G</dt><dd>grosse boule</dd></div><div><dt>ZQSD</dt><dd>courir, Maj pour sprinter</dd></div><div><dt>Espace</dt><dd>sauter, deux fois : voler</dd></div><div><dt>C</dt><dd>descendre en vol</dd></div><div><dt>F</dt><dd>danser</dd></div></dl>
+      <dl><div><dt>Souris</dt><dd>regarder</dd></div><div><dt>Clic</dt><dd>tirer, maintenu : en continu</dd></div><div><dt>G</dt><dd>grosse boule</dd></div><div><dt>ZQSD</dt><dd>courir, Maj pour sprinter</dd></div><div><dt>Espace</dt><dd>sauter, deux fois : voler</dd></div><div><dt>C</dt><dd>descendre en vol</dd></div><div><dt>F</dt><dd>danser</dd></div><div><dt>A, E</dt><dd>tourner la vue au clavier</dd></div></dl>
       <label>Vitesse de la souris <input type="range" id="pause-sens" min="0.3" max="2.5" step="0.1" value="1"></label>
-      <div><button type="button" id="pause-reprendre">Reprendre</button><button type="button" id="pause-quitter">Quitter le jeu</button></div></div>
+      <div><button type="button" id="pause-reprendre">Reprendre</button><button type="button" id="pause-plein" hidden><span>Plein écran</span></button><button type="button" id="pause-quitter">Quitter le jeu</button></div></div>
     <div class="hud-joy" id="monde-joy"><i></i></div>
   </div>
   <button type="button" id="analytics-settings">Confidentialité</button>
