@@ -24,4 +24,26 @@ const pasMusique = (i, t, n) => {
 };
 export const musique = (n) => { if (!AC) return; if (!n) { if (morceau) { morceau.g.gain.setTargetAtTime(0, AC.currentTime, 0.15); morceau = null; } return; } if (!morceau) { const g = AC.createGain(); g.gain.value = 0.55; g.connect(sortie); morceau = { g, i: 0, t: AC.currentTime + 0.08 }; } const pas = 60 / (n > 2 ? 160 : 148) / 4, now = AC.currentTime; if (morceau.t < now - 0.25) morceau.t = now + 0.04; while (morceau.t < now + 0.18) { pasMusique(morceau.i, morceau.t, n); morceau.t += pas; morceau.i = (morceau.i + 1) % 32; } };
 
+// rythme des danses : une batterie calée sur les pas. n = temps par boucle, d = durée de la boucle, o = instant du premier temps
+let danseSon = null; const STYLES = {
+  trap: { k: [0, 6, 10, 19, 22, 26], c: [8, 24], h: (i) => i % 2 === 0 || i === 13 || i === 29 || i === 31, b: { 0: 0, 6: 0, 10: 3, 16: -2, 22: -2, 26: 0 } },
+  jerk: { k: [0, 3, 8, 11, 16, 19, 24, 27], c: [4, 12, 20, 28], h: (i) => i % 4 === 2, b: { 0: 0, 3: 0, 8: 5, 11: 5, 16: 3, 19: 3, 24: -2, 27: -2 } },
+  house: { k: [0, 4, 8, 12, 16, 20, 24, 28], c: [4, 12, 20, 28], h: (i) => i % 4 === 2, b: { 2: 0, 6: 0, 10: 3, 14: 0, 18: -2, 22: -2, 26: 0, 30: 5 } },
+};
+const pasDanse = (i, t, s, g) => {
+  const S_ = STYLES[s]; if (S_.k.includes(i)) { const o = AC.createOscillator(); o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(44, t + 0.12); o.connect(coupe(t, 0.26, 0.7, g)); o.start(t); o.stop(t + 0.27); }
+  const br = (d, v, type, f) => { const q = AC.createBufferSource(), z = AC.createBiquadFilter(); q.buffer = grain ||= bruit(1); z.type = type; z.frequency.value = f; q.connect(z); z.connect(coupe(t, d, v, g)); q.start(t, Math.random() * 0.5); q.stop(t + d); };
+  if (S_.c.includes(i)) br(0.19, 0.5, 'bandpass', 1700); if (S_.h(i)) br(i % 4 === 2 && s === 'house' ? 0.09 : 0.04, 0.17, 'highpass', 8000);
+  const b = S_.b[i]; if (b !== undefined) { const o = AC.createOscillator(), o2 = AC.createOscillator(), h = 55 * 2 ** (b / 12), f = AC.createBiquadFilter(); o.type = 'triangle'; o2.type = 'square'; o.frequency.value = h; o2.frequency.value = h; f.type = 'lowpass'; f.frequency.setValueAtTime(420, t); f.frequency.exponentialRampToValueAtTime(110, t + 0.3); const v = coupe(t, 0.36, 0.42, g); o.connect(v); o2.connect(f); f.connect(v); o.start(t); o2.start(t); o.stop(t + 0.37); o2.stop(t + 0.37); }
+};
+// t = temps écoulé dans la danse ; renvoie true sur chaque temps fort, pour que le décor pulse avec lui, même sans le son
+export const rythme = (r, t) => {
+  if (!r) { if (danseSon) { danseSon.g?.gain.setTargetAtTime(0, AC.currentTime, 0.06); danseSon = null; } return false; }
+  const pas = r.d / r.n / 4; if (danseSon?.r !== r) { rythme(null); danseSon = { r, i: Math.ceil((t - r.o) / pas - 0.01), temps: -1, g: null }; }
+  if (AC && !danseSon.g) { const g = AC.createGain(); g.gain.value = 0.5; g.connect(sortie); danseSon.g = g; }
+  let quand = r.o + danseSon.i * pas - t; if (quand < -0.15) { danseSon.i = Math.ceil((t - r.o) / pas); quand = r.o + danseSon.i * pas - t; }
+  while (quand < 0.12) { if (AC && AC.state === 'running') pasDanse(((danseSon.i % 32) + 32) % 32, AC.currentTime + Math.max(0.005, quand), r.s, danseSon.g); danseSon.i++; quand += pas; }
+  const m = Math.floor((t - r.o) / pas / 4), neuf = m !== danseSon.temps; danseSon.temps = m; return neuf;
+};
+
 export const couper = () => { muet = !muet; garder('kemcy_son', muet ? 'non' : 'oui'); reveil(); if (sortie) sortie.gain.value = muet ? 0 : 0.5; return muet; };

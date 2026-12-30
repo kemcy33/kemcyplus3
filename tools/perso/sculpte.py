@@ -352,7 +352,7 @@ if __name__ == '__main__':
                 oi = ajoute(x, 5126, 'VEC3')
             else: oi = ajoute(np.round(x * 32767).astype(np.int16), 5122, 'VEC4', True)
             sa.append({'input': temps[s['input']], 'output': oi, 'interpolation': s.get('interpolation', 'LINEAR')}); ch.append({'sampler': len(sa) - 1, 'target': {'node': nd, 'path': pa}})
-        if an['name'] not in VRAIES: anims.append({'name': an['name'], 'samplers': sa, 'channels': ch})
+        if an['name'] not in VRAIES and an['name'] in ('nod', 'hype', 'course', 'jog'): anims.append({'name': an['name'], 'samplers': sa, 'channels': ch})
     for nm in VRAIES:  # Dougie, Jerk, Reject, C-Walk : écrits par danses.py, déjà à la taille du personnage, bouclés
         ch = []; sa = []; h = DV[nm + '/pos']; m = len(h); tour = np.r_[np.arange(m), 0]; tt = ajoute((np.arange(m + 1) / 60).astype(f32), 5126, 'SCALAR', mm=True)
         for k in DV.files:

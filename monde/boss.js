@@ -74,7 +74,7 @@ export class Boss {
   ranger() { this.actif = false; this.etat = 'dort'; this.vider(); this.g.visible = false; this.mur.visible = false; this.lampe.intensity = 0; this.poings.forEach((p) => { p.g.visible = false; }); }
   passer() { if (this.etat === 'arrive' && this.t < 4.2) { this.t = 4.2; this.g.position.set(0, this.y0, -6.2); this.etape = 3; this.poings.forEach((p) => { p.g.visible = true; }); } }
   toucher(d, p) { // renvoie les dégâts réellement faits
-    if (this.etat !== 'combat') return 0; const k = this.essouffle ? 1.8 : 1, v = d * k; this.vie = Math.max(0, this.vie - v); choque.value = 0.85; this.recul = 0.35; note(this.essouffle ? 14 : 11, 0.18); choc(180, 0.1, 0.4);
+    if (this.etat !== 'combat') return 0; const k = this.essouffle ? 1.8 : 1, v = d * k; this.vie = Math.max(0, this.vie - v); choque.value = Math.max(choque.value, d > 0.02 ? 0.85 : 0.35); this.recul = 0.35; note(this.essouffle ? 14 : 11, 0.18); choc(180, 0.1, 0.4);
     if (this.vie <= 0) { this.etat = 'meurt'; this.t = 0; this.etape = 0; this.vider(); this.o.dire('K.O. !'); siffle(900, 60, 2.2, 0.3); return v; }
     const ph = this.vie < 0.34 ? 3 : this.vie < 0.67 ? 2 : 1; if (ph > this.phase) { this.phase = ph; this.dernier = -1; this.vider(); this.act = { n: 'rage', t: 0 }; this.essouffle = false; this.suite = []; }
     return v;
@@ -89,11 +89,11 @@ export class Boss {
   choisir() {
     const f = this.phase, L = f === 1 ? ['poing', 'notes', 'poing', 'balai'] : f === 2 ? ['pluie', 'balai', 'notes', 'poing', 'saut'] : ['rayon', 'pluie', 'saut', 'notes', 'balai', 'poing'];
     if (++this.tours % (f === 1 ? 4 : 5) === 0) { this.act = { n: 'souffle', t: 0 }; return; }
-    if (this.o.P.y > 1.8) { this.act = { n: 'notes', t: 0, i: 0, s: 1, haut: true }; return; } // celui qui reste en l'air se fait viser
+    if (this.o.P.y > 1.8) { const V_ = f === 1 ? ['notes', 'crochet'] : ['crochet', 'notes', 'rayon']; this.vol = ((this.vol ?? -1) + 1) % V_.length; this.act = { n: V_[this.vol], t: 0, i: 0, s: Math.random() < 0.5 ? -1 : 1, haut: true }; return; } // contre un joueur en vol, il vise en l'air
     this.dernier = (this.dernier + 1) % L.length; this.act = { n: L[this.dernier], t: 0, i: 0, s: Math.random() < 0.5 ? -1 : 1 };
   }
   maj(dt, tv) {
-    if (!this.actif) return; const P = this.o.P, o = this.o, g = this.g; this.t += dt; choque.value *= Math.exp(-dt * 12); this.recul = Math.max(0, (this.recul || 0) - dt); const vite = [1, 1, 1.22, 1.45][this.phase];
+    if (!this.actif) return; const P = this.o.P, o = this.o, g = this.g; this.t += dt; choque.value *= Math.exp(-dt * 12); this.recul = Math.max(0, (this.recul || 0) - dt); const vite = [1, 0.9, 1.06, 1.22][this.phase];
     let ouvre = 0.07 + 0.03 * Math.sin(tv * 2.2), y = this.y0 + 0.16 * Math.sin(tv * 1.7), penche = 0;
     if (this.etat === 'arrive') {
       const s = this.t + 0.7; this.uM.uF.value = borne((s - 2) / 0.8);
@@ -114,6 +114,11 @@ export class Boss {
           if (a.k !== k) { a.k = k; a.z = borne(P.z, -6, 7); a.f = false; this.poings.forEach((q) => { q.libre = q !== p; }); siffle(120, 300, 0.8, 0.14); }
           this.bande.visible = u < 1.5; this.bande.scale.set(o.R * 2, 1, 2.6); this.bande.position.set(0, 0.055, a.z); this.bande.material.opacity = 0.18 + 0.28 * (0.5 + 0.5 * Math.sin(u * 22)); if (u < 0.55) a.z += borne(P.z - a.z, -dt * 5, dt * 5);
           if (u < 1.2) { p.but.set(s * (o.R + 1.2), 0.62, a.z); p.vite = 8; p.rx = 0; } else { const v = borne((u - 1.2) / 0.8), x = mel(s * (o.R + 1.2), -s * (o.R + 1.2), v); p.g.position.set(x, 0.62, a.z); p.but.copy(p.g.position); p.g.rotation.set(0, -s * H, 0); if (v > 0 && v < 1) { o.secouer(0.3); if (!a.f && Math.abs(P.x - x) < 1.35 && Math.abs(P.z - a.z) < 1.25 && P.y < 0.8) { a.f = true; o.blesser(W.set(-s, 0, 0.3), 1.3); } } if (une(k * 2.35 + 1.21)) siffle(700, 120, 0.6, 0.28); } } }
+      else if (a.n === 'crochet') { // un poing recule, vise, puis traverse le ciel tout droit : il faut s'écarter
+        const n = this.phase, k = Math.floor(t / 1.7), u = t - k * 1.7, p = this.poings[(k + (a.s > 0 ? 1 : 0)) % 2]; if (k >= n) this.fin(0.7); else {
+          if (a.k !== k) { a.k = k; a.f = false; a.but = null; this.poings.forEach((q) => { q.libre = q !== p; }); siffle(160, 520, 0.8, 0.12); }
+          if (u < 0.95) { V.copy(P).setY(P.y + 0.9).sub(g.position).setY(0).normalize(); p.but.set(g.position.x - V.x * 1.2 + V.z * p.s * 3.6, Math.max(1.6, P.y + 0.9), g.position.z - V.z * 1.2 - V.x * p.s * 3.6); p.vite = 7; p.rx = 0; p.g.rotation.y += angle(p.g.rotation.y, Math.atan2(P.x - p.g.position.x, P.z - p.g.position.z)) * Math.min(1, dt * 12); p.g.scale.setScalar(1 + 0.12 * Math.sin(u * 40) * borne((u - 0.4) * 3)); }
+          else { if (!a.but) { a.but = P.clone().setY(P.y + 0.9); a.de = p.g.position.clone(); a.but.sub(a.de).setLength(a.but.length() + 5).add(a.de); p.g.scale.setScalar(1.15); siffle(900, 160, 0.4, 0.28); } const v = borne((u - 0.95) / 0.5); p.g.position.lerpVectors(a.de, a.but, doux(v)); p.but.copy(p.g.position); if (!a.f && v > 0 && v < 1 && V.copy(P).setY(P.y + 0.9).distanceTo(p.g.position) < 1.35) { a.f = true; o.blesser(W.subVectors(a.but, a.de).setY(0).normalize(), 1.4); } if (v >= 1) p.g.scale.setScalar(1); } } }
       else if (a.n === 'notes') { ouvre = 0.42; const n = [0, 3, 4, 5][this.phase], k = Math.floor((t - 0.5) / 0.62); if (t > 0.5 && k !== a.k && k < n) { a.k = k; this.cracher(this.phase > 1 && k % 2 ? 5 : 3, this.phase > 1 && k % 2 ? 1.5 : 0.7, (a.haut ? 11 : 8.4) + this.phase, a.haut ? 2.2 : k % 2 ? 0 : 1.1); } if (t > 0.5 + n * 0.62 + 0.9) this.fin(0.6); }
       else if (a.n === 'pluie') { // des touches de piano géantes tombent du ciel
         const n = [0, 5, 7, 9][this.phase]; ouvre = 0.2; if (t > 0.3 && a.i < n && t > 0.3 + a.i * 0.27) { const q = this.touches[a.i], r = a.i % 3 === 0 ? 0 : 2 + Math.random() * 4.5, an = Math.random() * 6.28; let x = P.x + Math.cos(an) * r, z = P.z + Math.sin(an) * r; const l = Math.hypot(x, z); if (l > o.R - 1.2) { x *= (o.R - 1.2) / l; z *= (o.R - 1.2) / l; } q.x = x; q.z = z; q.t = 0; q.f = false; q.d = 1.05 / vite; q.m.rotation.y = an; this.alerter(x, z, 1.25, q.d); a.i++; note(a.i, 0.14); } if (t > 0.3 + n * 0.27 + 2.6) this.fin(0.5); }
@@ -123,7 +128,7 @@ export class Boss {
         if (t > 2.7) { const u = borne((t - 2.7) / 0.9); if (!a.p1) a.p1 = this.pos.clone(); this.pos.lerpVectors(a.p1, V.set(0, 0, -6.2), doux(u)); if (u >= 1) this.fin(0.4); } }
       else if (a.n === 'rayon') { // il charge puis balaie l'arène d'un rayon à hauteur de genou : sauter ou voler
         suivre = t < 1.0 ? 3 : 0; ouvre = t < 1.1 ? 0.3 : 0.62; if (une(0.02)) siffle(90, 900, 1.05, 0.26); if (une(1.05)) { a.c0 = this.cap; a.s = Math.sign(angle(this.cap, Math.atan2(P.x - this.pos.x, P.z - this.pos.z)) || 1) || 1; siffle(300, 180, 2.4, 0.3); } const tir = t > 1.15 && t < 3.65; this.rayon.visible = t > 0.35 && t < 3.75;
-        if (tir) { const u = (t - 1.15) / 2.5; this.cap = a.c0 + a.s * 1.15 * Math.sin(u * Math.PI * 2) * (0.75 + 0.25 * u); o.secouer(0.4); } const e = tir ? 0.42 + 0.05 * Math.sin(tv * 60) : t <= 1.15 ? 0.05 : 0.02, p0 = this.bouche(V).clone(); W.set(Math.sin(this.cap), 0, Math.cos(this.cap)); const l = 19, by = 0.55, dy = (by - p0.y) / 5.2; this.rayon.position.copy(p0); this.rayon.lookAt(p0.x + W.x * 5.2, by, p0.z + W.z * 5.2); this.r1.scale.set(e * 1.7, e * 1.7, l); this.r2.scale.set(e, e, l);
+        if (tir) { const u = (t - 1.15) / 2.5; this.cap = a.c0 + a.s * 1.15 * Math.sin(u * Math.PI * 2) * (0.75 + 0.25 * u); o.secouer(0.4); } const e = tir ? 0.42 + 0.05 * Math.sin(tv * 60) : t <= 1.15 ? 0.05 : 0.02, p0 = this.bouche(V).clone(); W.set(Math.sin(this.cap), 0, Math.cos(this.cap)); const l = 19, by = a.haut ? (a.by = t < 1.05 || a.by === undefined ? P.y + 0.9 : a.by + borne(P.y + 0.9 - a.by, -dt * 1.2, dt * 1.2)) : 0.55, lo = a.haut ? borne(Math.hypot(P.x - p0.x, P.z - p0.z), 4, 14) : 5.2, dy = (by - p0.y) / lo; this.rayon.position.copy(p0); this.rayon.lookAt(p0.x + W.x * lo, by, p0.z + W.z * lo); this.r1.scale.set(e * 1.7, e * 1.7, l); this.r2.scale.set(e, e, l);
         if (tir) { const dx = P.x - p0.x, dz = P.z - p0.z, av = dx * W.x + dz * W.z, la = Math.abs(dx * W.z - dz * W.x), yb = p0.y + dy * av; if (av > 0 && la < 0.75 && P.y < yb + 0.45 && P.y + 1.7 > yb - 0.45) o.blesser(W.clone(), 1.2); } if (t > 4.1) this.fin(0.8); }
       else if (a.n === 'souffle') { // à bout de souffle : le coffre s'ouvre, c'est le moment de frapper
         this.essouffle = true; ouvre = 0.92; y = 1.95 + 0.1 * Math.sin(tv * 9); penche = 0.16; suivre = 0.8; if (une(0.05)) { o.dire('Frappe !'); siffle(420, 90, 1.1, 0.2); } this.poings.forEach((p) => { p.libre = true; }); if (t > 3.6 - this.phase * 0.25) this.fin(0.3); }
@@ -148,6 +153,7 @@ export class Boss {
     for (const n of this.notes) if (n.m.visible) { n.t += dt; if (n.suit && n.t < 1.5) { V.copy(P).setY(P.y + 0.8).sub(n.m.position).normalize().multiplyScalar(n.v.length()); n.v.lerp(V, dt * n.suit * 1.6); } n.m.position.addScaledVector(n.v, dt); n.m.rotation.set(0, Math.atan2(n.v.x, n.v.z), Math.sin(tv * 9 + n.v.x) * 0.5); if (n.t > 4 || n.m.position.y < 0.05 || Math.hypot(n.m.position.x, n.m.position.z) > o.R + 4) { n.m.visible = false; if (n.t < 4) choc(400, 0.05, 0.1); } else if (V.copy(P).setY(P.y + 0.85).distanceTo(n.m.position) < 0.72) { n.m.visible = false; if (this.etat === 'combat') o.blesser(W.copy(n.v), 0.7); } }
     for (const q of this.touches) if (q.t >= 0) { q.t += dt; const tb = q.d; if (q.t < tb) { q.m.visible = q.t > tb - 0.4; q.m.position.set(q.x, mel(0.0, 15, borne((tb - q.t) / 0.4)), q.z); } else { if (!q.f) { q.f = true; this.frapper(q.m.position.set(q.x, 0, q.z), 1.25, 3.6); o.secouer(0.4); note(Math.floor(Math.random() * 10), 0.3); choc(80, 0.16, 0.4); o.boum(V.set(q.x, 0.1, q.z), 0.8); } q.m.position.y = -3.6 * doux(borne((q.t - tb - 0.7) / 0.8)); if (q.t > tb + 1.5) { q.t = -1; q.m.visible = false; } } }
   }
-  fin(d) { this.act = { n: 'attend', t: 0, d }; this.bande.visible = false; this.rayon.visible = false; this.poings.forEach((p) => { p.libre = true; }); }
+  fin(d) { this.act = { n: 'attend', t: 0, d: d * 1.4 + 0.25 }; // il souffle entre deux attaques
+    this.bande.visible = false; this.rayon.visible = false; this.poings.forEach((p) => { p.libre = true; p.g.scale.setScalar(1); }); }
 }
 function rugir() { siffle(70, 240, 1.3, 0.5); siffle(130, 60, 1.6, 0.4); explosion(0.7, 1.8); }

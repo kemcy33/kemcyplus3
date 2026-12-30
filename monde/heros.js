@@ -67,22 +67,40 @@ const POSES = {
 const miroir = (m) => Object.fromEntries(Object.entries(m).map(([k, d]) => [k, new T.Vector3(-d.x, d.y, d.z)]));
 POSES.montreG = { ...POSES.montre, L: miroir(POSES.montre.R), R: miroir(POSES.montre.L) };
 for (const p of Object.values(POSES)) if (!p.R) p.R = miroir(p.L);
+// gestes du haut du corps seulement : il tire ou charge sa boule sans arrêter de courir
+const GESTES = {
+  tirG: { L: { Arm: v(0.16, 0.04, 0.98), ForeArm: v(-0.03, 0.05, 1) }, R: { Arm: v(-0.72, -0.60, -0.36), ForeArm: v(-0.20, 0.10, 0.97) }, poing: { L: 0, R: 1 } },
+  boule: { L: { Arm: v(0.80, 0.60, 0.10), ForeArm: v(0.16, 0.98, 0.06) }, R: { Arm: v(-0.80, 0.60, 0.10), ForeArm: v(-0.16, 0.98, 0.06) }, poing: { L: 0, R: 0 }, droit: true },
+  lance: { L: { Arm: v(0.34, 0.10, 0.93), ForeArm: v(-0.05, 0.05, 1) }, R: { Arm: v(-0.34, 0.10, 0.93), ForeArm: v(0.05, 0.05, 1) }, poing: { L: 0, R: 0 } },
+};
+GESTES.tirD = { L: miroir(GESTES.tirG.R), R: miroir(GESTES.tirG.L), poing: { L: 1, R: 0 } };
 const ENF = { Arm: 'ForeArm', ForeArm: 'Hand', UpLeg: 'Leg', Leg: 'Foot', Foot: 'ToeBase' }, PIED = v(0, -0.66, 0.75);
-const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), qp = new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vd = new T.Vector3(), ID = new T.Quaternion(), EX = new T.Vector3(1, 0, 0), EY = new T.Vector3(0, 1, 0);
+const qa = new T.Quaternion(), qb = new T.Quaternion(), qc = new T.Quaternion(), qp = new T.Quaternion(), qg = new T.Quaternion(), va = new T.Vector3(), vb = new T.Vector3(), vd = new T.Vector3(), ID = new T.Quaternion(), EX = new T.Vector3(1, 0, 0), EY = new T.Vector3(0, 1, 0);
 export class Squelette {
   constructor(racine) {
     this.r = racine; this.os = {}; racine.traverse((o) => { if (/^mixamorig/.test(o.name)) this.os[o.name.replace(/^mixamorig:?/, '')] = o; });
     this.w = {}; this.but = null; this.vit = 8; this.doigts = Object.keys(this.os).filter((k) => /Hand\w+\d/.test(k)); this.ouvert = {}; this.ferme = {}; this.doigts.forEach((k) => { this.ouvert[k] = this.os[k].quaternion.clone(); });
-    this.hy = this.os.Hips.position.y; this.pied = this.haut('LeftFoot'); this.orteil = this.haut('LeftToeBase'); this.sol = 0;
+    this.hy = this.os.Hips.position.y; this.gn = null; this.gb = null; this.gw = 0; this.gv = 10; this.torsion = 0; this.hausse = 0; this.pied = this.haut('LeftFoot'); this.orteil = this.haut('LeftToeBase'); this.sol = 0;
   }
   haut(k) { const o = this.os[k]; o.updateWorldMatrix(true, false); return va.setFromMatrixPosition(o.matrixWorld).y - this.r.getWorldPosition(vb).y; }
   saisirPoing() { this.doigts.forEach((k) => { this.ferme[k] = this.os[k].quaternion.clone(); }); }
   pose(n, vit = 8, net = false) { this.but = n; this.vit = vit; if (net) { this.w = {}; if (n) this.w[n] = 1; } }
+  geste(n, vit = 12) { this.gb = n; this.gv = vit; if (n) this.gn = n; }
+  // le buste se tourne vers ce qu'il vise pendant que les jambes suivent la course
+  tordre() { if (Math.abs(this.torsion) < 0.004) return; for (const o of ['Spine', 'Spine1', 'Spine2']) this.os[o].quaternion.multiply(qa.setFromAxisAngle(EY, this.torsion / 3)); }
+  appliquerGeste(dt) {
+    this.gw += ((this.gb ? 1 : 0) - this.gw) * (1 - Math.exp(-dt * this.gv)); if (!this.gn || this.gw < 0.004) return; const g = GESTES[this.gn], w = this.gw;
+    this.r.parent.updateMatrixWorld(true); this.r.parent.getWorldQuaternion(qg).multiply(qa.setFromAxisAngle(EY, this.torsion)); if (!g.droit) qg.multiply(qa.setFromAxisAngle(EX, -this.hausse));
+    for (const c of ['Left', 'Right']) { this.os[c + 'Shoulder'].updateWorldMatrix(true, false); for (const o of ['Arm', 'ForeArm']) this.viser(c + o, vd.copy(g[c[0]][o]).applyQuaternion(qg), w); const D = g.poing[c[0]] && this.ferme[this.doigts[0]] ? this.ferme : this.ouvert; for (const f of this.doigts) if (f.startsWith(c)) this.os[f].quaternion.slerp(D[f], w); }
+  }
   viser(n, dir, w) { const b = this.os[n], e = this.os[n.replace(/(Left|Right)(\w+)/, (_, c, k) => c + ENF[k])]; b.updateWorldMatrix(true, false); e.updateWorldMatrix(false, false); va.setFromMatrixPosition(b.matrixWorld); vb.setFromMatrixPosition(e.matrixWorld).sub(va).normalize(); qa.setFromUnitVectors(vb, dir); b.getWorldQuaternion(qb); b.parent.getWorldQuaternion(qc).invert(); qa.multiply(qb).premultiply(qc); b.quaternion.slerp(qa, w); }
   // la tête suit le regard du visiteur, par-dessus l'animation en cours
   regard(y, p) { for (const [n, k] of [['Neck', 0.35], ['Head', 0.65]]) this.os[n].quaternion.multiply(qa.setFromAxisAngle(EY, y * k)).multiply(qb.setFromAxisAngle(EX, p * k)); }
   main(c, o) { return o.setFromMatrixPosition(this.os[c + 'Hand'].matrixWorld); }
   appliquer(dt) {
+    this.tordre(); const tot = this.appliquerPose(dt); this.appliquerGeste(dt); return tot;
+  }
+  appliquerPose(dt) {
     const k = 1 - Math.exp(-dt * this.vit); if (this.but && !this.w[this.but]) this.w[this.but] = 0; let act = false, libre = 0;
     for (const n of Object.keys(this.w)) { this.w[n] += ((n === this.but ? 1 : 0) - this.w[n]) * k; if (n !== this.but && this.w[n] < 0.004) delete this.w[n]; else act = true; }
     this.r.position.y = 0; if (!act) return 0; this.r.parent.updateMatrixWorld(true); this.r.parent.getWorldQuaternion(qp);
